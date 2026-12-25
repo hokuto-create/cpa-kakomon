@@ -79,4 +79,8 @@
 
 ## 公開
 - main に入ると `.github/workflows/site.yml` が点検・テスト・ビルドをして、https://hokuto-create.github.io/cpa-kakomon/ に公開する。ほかのブランチでは点検だけ
-- 最初に1回だけ、GitHub の Settings → Pages → Source を「GitHub Actions」にする
+- GitHub の Settings → Pages → Source は「GitHub Actions」にしてある（2026-12-25 にユーザーが設定）
+
+## Git
+- 変更したら、作業ブランチにコミット・push し、PR を作って main にマージ（＝公開）まで行う。毎回の確認は不要（ユーザーの指示（2026-12-25））
+  - マージの前に、「点検」の成功と、PR がマージできる状態かを確かめる。マージのあと、公開されたページが開くかも確かめる
