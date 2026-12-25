@@ -1,11 +1,10 @@
 import { canReadExplanation, canUseField } from '../core/access.js';
-import { answerText, isCorrect, isVoid } from '../core/grade.js';
+import { LAW_NOTE } from '../core/cite.js';
+import { LETTERS, answerText, isCorrect, isVoid, statementMarks } from '../core/grade.js';
 import { findSubject } from '../core/subjects.js';
 import { useApp } from '../state.jsx';
 import { PaidLink } from './PaidDialog.jsx';
 import { LockIcon } from './icons.jsx';
-
-const LETTERS = 'アイウエオカキクケコ';
 
 export function ResultBand({ question, choice }) {
   const correct = isCorrect(question, choice);
@@ -43,8 +42,9 @@ export function ExplanationCard({ question }) {
       )}
       {explanation && !locked && (
         <>
-          <p className="lines">{explanation.text}</p>
-          {explanation.statements && <Statements statements={explanation.statements} />}
+          {explanation.statements && <Statements statements={explanation.statements} marks={statementMarks(question)} />}
+          {explanation.text && <p className="lines">{explanation.text}</p>}
+          <p className="small">{LAW_NOTE}</p>
         </>
       )}
     </section>
@@ -66,13 +66,16 @@ export function TagCard({ question }) {
   );
 }
 
-// 肢ア〜エ。問題文と、肢ごとの解説の両方で使う
-export function Statements({ statements }) {
+// 肢ア〜エ。問題文と、肢ごとの解説の両方で使う。marks（statementMarks）があれば、記号の横に○×を付ける
+export function Statements({ statements, marks }) {
   return (
-    <ol className="statements">
+    <ol className={marks ? 'statements marked' : 'statements'}>
       {statements.map((text, index) => (
         <li key={LETTERS[index]}>
-          <span className="letter">{LETTERS[index]}</span>
+          <span className="letter">
+            {LETTERS[index]}
+            {marks && <b className={marks[index] ? 'correct' : 'wrong'}>{marks[index] ? '○' : '×'}</b>}
+          </span>
           <span className="lines">{text}</span>
         </li>
       ))}

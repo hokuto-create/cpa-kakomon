@@ -56,10 +56,10 @@ const PASS_NOTES = {
   first: 'この端末で覚えるので、入れるのは1回だけです。',
   checking: '確かめています…',
   wrong: '合言葉が違います。',
-  failed: 'この端末では開けませんでした。',
+  failed: '開けませんでした。通信を確かめて、ページを開き直してください。古い端末では、開けないことがあります。',
 };
 
-// 公開していないデータ（分野など）を、合言葉を入れた端末でだけ使えるようにする
+// 公開していないデータ（分野・解説など）を、合言葉を入れた端末でだけ使えるようにする
 function Passphrase() {
   const { unlocked, paid, unlock, relock } = useApp();
   const [note, setNote] = useState('first');
@@ -82,8 +82,8 @@ function Passphrase() {
         <p role="status">
           この端末では開いています。
           {paid
-            ? '分野別と苦手分析が使えます。'
-            : '分野別が使えます。鍵の付いた分野と苦手分析は、下の「有料版の表示にする」をオンにすると使えます。'}
+            ? '解説・分野別・苦手分析が使えます。'
+            : '分野別が使えます。解説・苦手分析と、鍵の付いた分野は、下の「有料版の表示にする」をオンにすると使えます。'}
         </p>
         <button type="button" className="button sub" onClick={relock}>
           この端末で閉じる
@@ -94,7 +94,7 @@ function Passphrase() {
   return (
     <form className="card" onSubmit={submit}>
       <h2>合言葉</h2>
-      <p>準備中の分野別と苦手分析は、合言葉を入れた端末でだけ、先に使えます。</p>
+      <p>準備中の解説・分野別・苦手分析は、合言葉を入れた端末でだけ、先に使えます。</p>
       <input
         type="text"
         name="pass"

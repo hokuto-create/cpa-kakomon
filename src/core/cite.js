@@ -4,6 +4,8 @@
 const PUBLISHER = '公認会計士・監査審査会';
 
 export const ANSWER_NOTE = '正解は試験当時のものです。その後の法改正で変わっていることがあります。';
+// 解説を直して、いまの条文と照らし直したら、日付も直す
+export const LAW_NOTE = '条番号は、2026年12月25日の法令のものです。';
 
 // 2026-12-25 → 2026年12月25日
 export function formatAccessed(date) {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { canReadExplanation, canSeeAnalysis, canUseField } from '../src/core/access.js';
 import { fullCitation, shortCitation } from '../src/core/cite.js';
 import { fieldsOf, hasTags, joinData, yearsOf } from '../src/core/data.js';
-import { answerText, isCorrect } from '../src/core/grade.js';
+import { answerText, isCorrect, statementMarks } from '../src/core/grade.js';
 import { createRecordStore } from '../src/core/records.js';
 import { analyze, latestOf, statusOf, summarize, wrongQuestions } from '../src/core/stats.js';
 import { findSubject } from '../src/core/subjects.js';
@@ -52,6 +52,14 @@ test('正解の見せ方：短い選択肢は中身も添える', () => {
   assert.equal(answerText({ answer: [2], choices: PAIRS }), '2（アウ）');
   assert.equal(answerText({ answer: [2, 5], choices: PAIRS }), '2（アウ）または 5（イエ）');
   assert.equal(answerText({ answer: [1], choices: ['とても長い選択肢の文章', '別の文章'] }), '1');
+});
+
+test('肢ごとの○×：正解の組合せに入っている肢が○。1つに決まらなければ出さない', () => {
+  const statements = ['い', 'ろ', 'は', 'に'];
+  assert.deepEqual(statementMarks({ statements, choices: PAIRS, answer: [2] }), [true, false, true, false]);
+  assert.equal(statementMarks({ statements, choices: PAIRS, answer: [2, 5] }), null);
+  assert.equal(statementMarks({ statements, choices: PAIRS, answer: [] }), null);
+  assert.equal(statementMarks({ statements, choices: ['1つ', '2つ'], answer: [1] }), null);
 });
 
 test('結合：exams.json の順・問題番号の順に並び、タグと解説は id でつながる', () => {
