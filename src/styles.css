@@ -211,12 +211,12 @@ button {
   min-height: 54px;
 }
 .bar h1 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--serif);
   font-size: 17px;
+  line-height: 1.35;
   letter-spacing: 0.04em;
+  text-align: center;
+  text-wrap: balance; /* 長い論点の名前は、幅が足りなければ2行にする */
 }
 .back {
   display: flex;

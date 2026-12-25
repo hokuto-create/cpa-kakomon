@@ -1,10 +1,11 @@
 // questions・tags・explanations は id で、exams（回の名前と出典）は年度と回でつなぐ。
+// topicLists（topics.json）は、分野ごとの論点の並び。
 
 const SESSION_NAMES = { 1: '第Ⅰ回', 2: '第Ⅱ回' };
 
 export const examKey = ({ year, session }) => `${year}/${session}`;
 
-export function joinData({ exams, questions, tags, explanations }) {
+export function joinData({ exams, questions, tags, explanations, topicLists = [] }) {
   const tagById = new Map(tags.map((tag) => [tag.id, tag]));
   const explanationById = new Map(explanations.map((item) => [item.id, item]));
 
@@ -24,7 +25,7 @@ export function joinData({ exams, questions, tags, explanations }) {
     }))
     .sort((a, b) => examOrder.get(a.exam.key) - examOrder.get(b.exam.key) || a.no - b.no);
 
-  return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])) };
+  return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])), topicLists };
 }
 
 // 分野の付いた問題があるか（公開版では、問題に分野を付けていない）
@@ -56,15 +57,16 @@ export function yearsOf(data, subjectId) {
   return years;
 }
 
-// 分野 → 論点。その科目の問題がある分野だけ（並びは subjects.js の fields の順）
+// 分野 → 論点。その科目の問題がある分野・論点だけ。
+// 並びは、分野が subjects.js の fields の順、論点が topicLists の順（そこにない論点は後ろに、問題に出てきた順）
 export function fieldsOf(data, subject) {
   return subject.fields
     .map((field) => {
       const questions = questionsOfField(data, subject.id, field);
-      const topics = [...new Set(questions.flatMap((q) => q.tag.topics))].map((topic) => ({
-        topic,
-        questions: questionsOfTopic(data, subject.id, field, topic),
-      }));
+      const listed = data.topicLists.find((list) => list.subject === subject.id && list.field === field)?.topics ?? [];
+      const topics = [...new Set([...listed, ...questions.flatMap((q) => q.tag.topics)])]
+        .map((topic) => ({ topic, questions: questionsOfTopic(data, subject.id, field, topic) }))
+        .filter((item) => item.questions.length > 0);
       return { field, questions, topics };
     })
     .filter(({ questions }) => questions.length > 0);

@@ -11,11 +11,15 @@ import { examKey } from '../src/core/data.js';
 import { findSubject } from '../src/core/subjects.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const FILES = ['questions.json', 'tags.json', 'explanations.json', 'exams.json'];
+const FILES = ['questions.json', 'tags.json', 'topics.json', 'explanations.json', 'exams.json'];
+
+// 公開リポジトリでは空にしておくファイル
+const PRIVATE = { 'tags.json': '分野タグ', 'topics.json': '論点の一覧', 'explanations.json': '解説' };
 
 const KEYS = {
   question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'answer', 'note'],
   tag: ['id', 'field', 'topics'],
+  topicList: ['subject', 'field', 'topics'],
   explanation: ['id', 'text', 'statements'],
   exam: ['year', 'session', 'name', 'sources', 'accessed'],
 };
@@ -23,10 +27,16 @@ const KEYS = {
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isTextList = (value) => Array.isArray(value) && value.length > 0 && value.every(isText);
 
-// 4つのデータの中身を点検して、見つけたまちがいの一覧を返す
-export function checkData({ questions, tags, explanations, exams }, editorName = EDITOR_NAME) {
+// 5つのデータの中身を点検して、見つけたまちがいの一覧を返す
+export function checkData({ questions, tags, topicLists, explanations, exams }, editorName = EDITOR_NAME) {
   const errors = [];
-  const lists = { 'questions.json': questions, 'tags.json': tags, 'explanations.json': explanations, 'exams.json': exams };
+  const lists = {
+    'questions.json': questions,
+    'tags.json': tags,
+    'topics.json': topicLists,
+    'explanations.json': explanations,
+    'exams.json': exams,
+  };
   for (const [name, list] of Object.entries(lists)) {
     if (!Array.isArray(list)) errors.push(`${name}：[ ] で囲んだ一覧にする`);
   }
@@ -103,6 +113,21 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
     if (last > list.length) errors.push(`questions.json ${key}：番号が抜けている（問題${last}まであるのに ${list.length}問）`);
   }
 
+  // 論点の一覧（分野ごと。書いた順に画面に出る）
+  const listed = new Map();
+  for (const list of topicLists) {
+    const where = `topics.json ${list.field}`;
+    const key = `${list.subject}/${list.field}`;
+    checkKeys('topicList', where, list);
+    checkUnique(where, key, listed);
+    listed.set(key, list.topics);
+    const subject = findSubject(list.subject);
+    if (!subject) errors.push(`${where}：知らない科目 ${list.subject}`);
+    else if (!subject.fields.includes(list.field)) errors.push(`${where}：subjects.js にない分野 ${list.field}`);
+    if (!isTextList(list.topics)) errors.push(`${where}：topics（論点）がない`);
+    else if (new Set(list.topics).size !== list.topics.length) errors.push(`${where}：同じ論点が2つある`);
+  }
+
   // 分野・論点
   const tagged = new Set();
   for (const tag of tags) {
@@ -114,7 +139,14 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
     if (!question) errors.push(`${where}：この id の問題がない`);
     const subject = question && findSubject(question.subject);
     if (subject && !subject.fields.includes(tag.field)) errors.push(`${where}：subjects.js にない分野 ${tag.field}`);
-    if (!isTextList(tag.topics)) errors.push(`${where}：topics（論点）がない`);
+    if (!isTextList(tag.topics)) {
+      errors.push(`${where}：topics（論点）がない`);
+    } else if (subject && topicLists.length > 0) {
+      // 書きまちがいで論点が分かれないように、一覧にある名前だけを使う
+      const names = listed.get(`${question.subject}/${tag.field}`) ?? [];
+      const unknown = tag.topics.filter((topic) => !names.includes(topic));
+      if (unknown.length > 0) errors.push(`${where}：topics.json の「${tag.field}」にない論点 ${unknown.join('、')}`);
+    }
   }
 
   // 解説
@@ -138,7 +170,7 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
   return errors;
 }
 
-// 公開リポジトリには、分野タグ・解説を1件も入れない。root の中をすべて調べる
+// 公開リポジトリには、分野タグ・論点の一覧・解説を1件も入れない。root の中をすべて調べる
 export function checkPublic(root) {
   const errors = [];
   const skip = new Set(['node_modules', 'dist', '.git']);
@@ -156,11 +188,11 @@ export function checkPublic(root) {
       if (inData && !FILES.includes(entry.name) && entry.name !== 'README.md') {
         errors.push(`${where}：data/ に置けるのは ${FILES.join('・')} と README.md だけ`);
       }
-      if (!['tags.json', 'explanations.json'].includes(entry.name)) continue;
+      if (!Object.hasOwn(PRIVATE, entry.name)) continue;
       const items = JSON.parse(readFileSync(path, 'utf8'));
       const count = Array.isArray(items) ? items.length : 1;
       if (count > 0) {
-        errors.push(`${where}：${entry.name === 'tags.json' ? '分野タグ' : '解説'}が ${count}件ある。公開リポジトリには入れない`);
+        errors.push(`${where}：${PRIVATE[entry.name]}が ${count}件ある。公開リポジトリには入れない`);
       }
     }
   };
@@ -169,7 +201,7 @@ export function checkPublic(root) {
   return errors;
 }
 
-// 画面に出すデータ：本試験の問題と出典に、dir の4つのファイルを足す（src/dataset.js と同じ）
+// 画面に出すデータ：本試験の問題と出典に、dir の5つのファイルを足す（src/dataset.js と同じ）
 export function readData(dir) {
   const read = (folder, name) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
   const exam = join(ROOT, 'data/exam');
@@ -177,6 +209,7 @@ export function readData(dir) {
     exams: [...read(exam, 'exams.json'), ...read(dir, 'exams.json')],
     questions: [...read(exam, 'questions.json'), ...read(dir, 'questions.json')],
     tags: read(dir, 'tags.json'),
+    topicLists: read(dir, 'topics.json'),
     explanations: read(dir, 'explanations.json'),
   };
 }
