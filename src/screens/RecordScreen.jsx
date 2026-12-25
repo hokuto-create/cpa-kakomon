@@ -5,7 +5,7 @@ import { PaidLink } from '../components/PaidDialog.jsx';
 import { SaveWarning } from '../components/SaveWarning.jsx';
 import { LockIcon } from '../components/icons.jsx';
 import { canSeeAnalysis } from '../core/access.js';
-import { onlySamplesTagged, questionsOfSubject } from '../core/data.js';
+import { hasTags, questionsOfSubject } from '../core/data.js';
 import { isCorrect } from '../core/grade.js';
 import { analyze, summarize, wrongQuestions } from '../core/stats.js';
 import { dataset } from '../dataset.js';
@@ -89,6 +89,14 @@ function Stats({ total, solved, wrong, rate }) {
 
 function Analysis({ subject }) {
   const { latest, paid } = useApp();
+  if (!hasTags(dataset)) {
+    return (
+      <section className="card">
+        <h2>苦手分析</h2>
+        <p>準備中です。問題に分野を付けると、分野ごとの正答率が出ます。</p>
+      </section>
+    );
+  }
   if (!canSeeAnalysis(paid)) {
     return (
       <section className="card">
@@ -115,7 +123,6 @@ function Analysis({ subject }) {
       ) : (
         <AnalysisResult fields={fields} weakTopics={weakTopics} />
       )}
-      {onlySamplesTagged(dataset) && <p className="small">いまは、分野の付いたサンプルの問題だけで計算しています。</p>}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 // 問題データの点検。まちがいがあれば止める（npm run check・npm run build・公開のときに動く）。
 //   node scripts/check-data.mjs
-// 画面に出すデータ（本試験の問題に、サンプルか環境変数 KAKOMON_DATA の場所のデータを足したもの）を点検する。
+// 画面に出すデータ（本試験の問題に、data/extra（空）か環境変数 KAKOMON_DATA の場所のデータを足したもの）を点検する。
 // あわせて、公開リポジトリに本物の分野タグ・解説が混ざっていないかも調べる。
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -12,13 +12,12 @@ import { findSubject } from '../src/core/subjects.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const FILES = ['questions.json', 'tags.json', 'explanations.json', 'exams.json'];
-const SAMPLE_ID = /^sample-/;
 
 const KEYS = {
-  question: ['id', 'sample', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'answer', 'note'],
+  question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'answer', 'note'],
   tag: ['id', 'field', 'topics'],
   explanation: ['id', 'text', 'statements'],
-  exam: ['year', 'session', 'name', 'sample', 'sources', 'accessed'],
+  exam: ['year', 'session', 'name', 'sources', 'accessed'],
 };
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -50,7 +49,6 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
     examByKey.set(examKey(exam), exam);
     if (!isText(exam.year)) errors.push(`${where}：year（年度）がない`);
     if (![1, 2].includes(exam.session) && !isText(exam.name)) errors.push(`${where}：session は 1 か 2。ほかの回は name（回の名前）も書く`);
-    if (exam.sample) continue;
     const hasSources =
       Array.isArray(exam.sources) &&
       exam.sources.length > 0 &&
@@ -77,10 +75,6 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
     const number = `${examKey(question)}/${question.subject}/${question.no}`;
     checkUnique(`${where} 問題${question.no}`, number, numbers);
     numbers.add(number);
-
-    // サンプルの印は、問題・回・id の3つでそろえる（本試験の問題と取り違えないため）
-    const marks = [Boolean(question.sample), Boolean(exam?.sample), SAMPLE_ID.test(question.id)];
-    if (exam && new Set(marks).size > 1) errors.push(`${where}：サンプルの印が、問題・回・id でそろっていない`);
 
     if (!isText(question.text)) errors.push(`${where}：text（問題文）がない`);
     if (question.statements !== undefined && !isTextList(question.statements)) errors.push(`${where}：statements（肢）に空のものがある`);
@@ -144,7 +138,7 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
   return errors;
 }
 
-// 公開リポジトリに入れてよいのは、サンプルの分野タグ・解説だけ。root の中をすべて調べる
+// 公開リポジトリには、分野タグ・解説を1件も入れない。root の中をすべて調べる
 export function checkPublic(root) {
   const errors = [];
   const skip = new Set(['node_modules', 'dist', '.git']);
@@ -164,9 +158,9 @@ export function checkPublic(root) {
       }
       if (!['tags.json', 'explanations.json'].includes(entry.name)) continue;
       const items = JSON.parse(readFileSync(path, 'utf8'));
-      const real = Array.isArray(items) ? items.filter((item) => !SAMPLE_ID.test(item?.id ?? '')) : [items];
-      if (real.length > 0) {
-        errors.push(`${where}：サンプル以外の${entry.name === 'tags.json' ? '分野タグ' : '解説'}が ${real.length}件ある。公開リポジトリには入れない`);
+      const count = Array.isArray(items) ? items.length : 1;
+      if (count > 0) {
+        errors.push(`${where}：${entry.name === 'tags.json' ? '分野タグ' : '解説'}が ${count}件ある。公開リポジトリには入れない`);
       }
     }
   };
@@ -188,7 +182,7 @@ export function readData(dir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const data = readData(resolve(ROOT, process.env.KAKOMON_DATA ?? 'data/sample'));
+  const data = readData(resolve(ROOT, process.env.KAKOMON_DATA ?? 'data/extra'));
   const errors = [...checkPublic(ROOT), ...checkData(data)];
   if (errors.length > 0) {
     console.error(`データの点検：${errors.length}件のまちがい`);

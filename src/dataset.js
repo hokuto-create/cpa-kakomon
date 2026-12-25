@@ -1,5 +1,5 @@
 // 問題データの読み込み。本試験の問題と出典（data/exam）に、@data のフォルダの4つのファイルを足す。
-// @data の場所は vite.config.js で決まる（ふだんは data/sample）
+// @data の場所は vite.config.js で決まる（ふだんは、中身が空の data/extra）
 import extraExams from '@data/exams.json';
 import explanations from '@data/explanations.json';
 import extraQuestions from '@data/questions.json';

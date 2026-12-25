@@ -1,4 +1,3 @@
-import { SampleBadge } from '../components/Badge.jsx';
 import { Fold, useFold } from '../components/Fold.jsx';
 import { Link } from '../components/Link.jsx';
 import { ChevronIcon } from '../components/icons.jsx';
@@ -23,12 +22,9 @@ export function YearScreen({ subject }) {
   });
   const firstOpen = (inProgress ?? exams[0])?.exam.key;
 
-  return years.map(({ year, sample, exams: list }) => (
+  return years.map(({ year, exams: list }) => (
     <section key={year}>
-      <h2 className="group">
-        {year}
-        {sample && <small>仮の問題です。本試験の問題ではありません</small>}
-      </h2>
+      <h2 className="group">{year}</h2>
       {list.map(({ exam, questions }) => (
         <ExamCard key={exam.key} exam={exam} questions={questions} openAtFirst={exam.key === firstOpen} />
       ))}
@@ -54,7 +50,6 @@ function ExamCard({ exam, questions, openAtFirst }) {
     <div className="card fold-card">
       <button type="button" className="fold-head" aria-expanded={open} onClick={toggle}>
         <strong>{exam.sessionName}</strong>
-        {exam.sample && <SampleBadge />}
         <span className="count">{progress}</span>
         <ChevronIcon />
       </button>

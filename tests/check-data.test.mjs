@@ -40,8 +40,8 @@ function errorsAfter(change, editorName = '名前') {
   return checkData(data, editorName);
 }
 
-test('いまのデータ（本試験の問題とサンプル）は点検に通る', () => {
-  assert.deepEqual(checkData(readData(join(root, 'data/sample'))), []);
+test('いまのデータは点検に通る', () => {
+  assert.deepEqual(checkData(readData(join(root, 'data/extra'))), []);
 });
 
 test('正しいデータにはまちがいを出さない', () => {
@@ -63,7 +63,6 @@ const mistakes = [
   ['選択肢が足りない', (d) => (d.questions[0].choices = ['1つ']), /選択肢/],
   ['問題文が空', (d) => (d.questions[0].text = ' '), /問題文/],
   ['問題のファイルに分野が混ざっている', (d) => (d.questions[0].field = '設立'), /知らない項目 field/],
-  ['サンプルの印がそろっていない', (d) => (d.questions[0].sample = true), /サンプルの印/],
   ['知らない分野', (d) => (d.tags[0].field = '設立総論'), /subjects.js にない分野/],
   ['論点がない', (d) => (d.tags[0].topics = []), /論点/],
   ['問題のないタグ', (d) => (d.tags[0].id = 'law-2099-2-99'), /tags.json.*この id の問題がない/],
@@ -95,10 +94,10 @@ test('本物の分野タグ・解説が、どこかに混ざったら見つけ�
     mkdirSync(join(dir, path, '..'), { recursive: true });
     writeFileSync(join(dir, path), JSON.stringify(value));
   };
-  put('data/sample/tags.json', [{ id: 'sample-law-1-01' }]);
+  put('data/extra/tags.json', []);
   assert.deepEqual(checkPublic(dir), []);
 
-  put('data/official/tags.json', [{ id: 'law-2099-2-01' }, { id: 'sample-law-1-01' }]);
+  put('data/official/tags.json', [{ id: 'law-2099-2-01' }]);
   put('src/explanations.json', [{ id: 'law-2099-2-01' }]);
   put('data/official/memo.json', []);
   const errors = checkPublic(dir);

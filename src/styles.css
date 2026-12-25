@@ -442,12 +442,6 @@ button {
   font-family: var(--serif);
   font-size: 18px;
 }
-.group small {
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--ink2);
-}
 section + section > .group {
   margin-top: 22px;
 }

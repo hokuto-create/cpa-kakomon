@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { SampleBadge } from '../components/Badge.jsx';
 import { Choices } from '../components/Choices.jsx';
 import { PageLayout, useBack } from '../components/Layout.jsx';
 import { PaidLink } from '../components/PaidDialog.jsx';
@@ -128,7 +127,6 @@ function Solve({ question, list }) {
       <p className="question-head">
         {findSubject(question.subject).name}
         {list.params[0] !== 'exam' && `　${exam.fullName}`}　問題{question.no}
-        {exam.sample && <SampleBadge />}
       </p>
       <p className="question-text lines">{question.text}</p>
       {question.statements && <Statements statements={question.statements} />}
@@ -145,7 +143,7 @@ function Solve({ question, list }) {
         </>
       )}
       <p className="source">{shortCitation(exam)}</p>
-      {!exam.sample && <p className="source">{ANSWER_NOTE}</p>}
+      <p className="source">{ANSWER_NOTE}</p>
     </PageLayout>
   );
 }

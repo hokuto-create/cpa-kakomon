@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canReadExplanation, canSeeAnalysis, canUseField } from '../src/core/access.js';
-import { SAMPLE_NOTE, fullCitation, shortCitation } from '../src/core/cite.js';
-import { fieldsOf, joinData, yearsOf } from '../src/core/data.js';
+import { fullCitation, shortCitation } from '../src/core/cite.js';
+import { fieldsOf, hasTags, joinData, yearsOf } from '../src/core/data.js';
 import { answerText, isCorrect } from '../src/core/grade.js';
 import { createRecordStore } from '../src/core/records.js';
 import { analyze, latestOf, statusOf, summarize, wrongQuestions } from '../src/core/stats.js';
@@ -21,7 +21,7 @@ const data = joinData({
       accessed: '2099-01-05',
       sources: [{ title: '試験問題について', url: 'https://example.com/mondai' }],
     },
-    { year: '令和99年', session: 1, sample: true },
+    { year: '令和99年', session: 1 },
   ],
   questions: [
     question('c', '令和99年', 1, 1, [1]),
@@ -84,6 +84,11 @@ test('分野別：subjects.js の順に並び、論点が2つの問題は両方�
   ]);
 });
 
+test('分野の付いた問題があるかを見分ける', () => {
+  assert.equal(hasTags(data), true);
+  assert.equal(hasTags(joinData({ exams: data.exams, questions: data.questions, tags: [], explanations: [] })), false);
+});
+
 test('集計：同じ問題は最後の解答で数える', () => {
   const latest = latestOf([
     { id: 'a', choice: 2, at: 1 },
@@ -130,10 +135,8 @@ test('無料と有料：無料は設立だけ、有料は全部', () => {
   assert.deepEqual([canSeeAnalysis(false), canSeeAnalysis(true)], [false, true]);
 });
 
-test('出典：サンプルには審査会の名前を出さない。本試験は加工した旨と利用日を出す', () => {
-  const [official, sample] = data.exams;
-  assert.equal(shortCitation(sample), SAMPLE_NOTE);
-  assert.doesNotMatch(SAMPLE_NOTE, /審査会/);
+test('出典：加工した旨と利用日を出す', () => {
+  const [official] = data.exams;
   assert.equal(shortCitation(official), '出典：令和99年 第Ⅱ回短答式試験（公認会計士・監査審査会）を加工して作成');
   assert.deepEqual(fullCitation(official), {
     sources: [{ label: '「試験問題について」（公認会計士・監査審査会）', url: 'https://example.com/mondai' }],
