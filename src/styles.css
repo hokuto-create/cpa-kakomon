@@ -753,6 +753,18 @@ section + section > .group {
   overflow-wrap: anywhere;
   background: var(--tint);
 }
+.card input[type="text"] {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: #fff;
+}
+.small.wrong,
+.small.failed {
+  color: var(--ng-d);
+}
 .switch {
   display: flex;
   align-items: center;

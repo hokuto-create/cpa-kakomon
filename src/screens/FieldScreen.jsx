@@ -5,12 +5,11 @@ import { PaidLink, useShowPaid } from '../components/PaidDialog.jsx';
 import { ChevronIcon, LockIcon } from '../components/icons.jsx';
 import { canUseField } from '../core/access.js';
 import { fieldsOf, hasTags } from '../core/data.js';
-import { dataset } from '../dataset.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
 
 export function FieldScreen({ subject }) {
-  const { paid } = useApp();
+  const { dataset, paid } = useApp();
   if (!hasTags(dataset)) {
     return (
       <section className="card">

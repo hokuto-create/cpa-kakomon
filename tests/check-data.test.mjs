@@ -117,3 +117,27 @@ test('本物の分野タグ・解説が、どこかに混ざったら見つけ�
   assert.ok(errors.some((e) => /data\/topics.json.*論点の一覧が 1件/.test(e)));
   assert.ok(errors.some((e) => /memo.json/.test(e)));
 });
+
+test('暗号のファイルは置けるが、読める形のものや合言葉が混ざったら見つける', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kakomon-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  mkdirSync(join(dir, 'data'));
+  const errorsWith = (locked) => {
+    writeFileSync(join(dir, 'data/locked.json'), JSON.stringify(locked));
+    return checkPublic(dir);
+  };
+  assert.deepEqual(errorsWith({ iv: 'AAAA', data: 'AAAA+/8=' }), []);
+
+  for (const locked of [
+    { iv: 'AAAA', data: [{ id: 'law-2099-2-01', field: '設立' }] },
+    { iv: 'AAAA', data: '{"tags":[]}' },
+    { iv: 'AAAA', data: 'AAAA', tags: [] },
+    { iv: 'AAAA' },
+  ]) {
+    assert.match(errorsWith(locked).join('\n'), /locked.json.*暗号でない/);
+  }
+
+  errorsWith({ iv: 'AAAA', data: 'AAAA' });
+  writeFileSync(join(dir, 'site_key.txt'), 'test');
+  assert.match(checkPublic(dir).join('\n'), /site_key.txt.*合言葉/);
+});

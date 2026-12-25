@@ -8,7 +8,6 @@ import { canSeeAnalysis } from '../core/access.js';
 import { hasTags, questionsOfSubject } from '../core/data.js';
 import { isCorrect } from '../core/grade.js';
 import { analyze, summarize, wrongQuestions } from '../core/stats.js';
-import { dataset } from '../dataset.js';
 import { STORAGE_NOTE } from '../platform/storage.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
@@ -17,7 +16,7 @@ const PAGE = 10;
 const WEAK_TOPICS = 3;
 
 export function RecordScreen({ subject }) {
-  const { attempts, latest } = useApp();
+  const { dataset, attempts, latest } = useApp();
   const questions = questionsOfSubject(dataset, subject.id);
   const summary = summarize(questions, latest);
   const wrongIds = wrongQuestions(questions, latest).map((question) => question.id);
@@ -88,7 +87,7 @@ function Stats({ total, solved, wrong, rate }) {
 }
 
 function Analysis({ subject }) {
-  const { latest, paid } = useApp();
+  const { dataset, latest, paid } = useApp();
   if (!hasTags(dataset)) {
     return (
       <section className="card">

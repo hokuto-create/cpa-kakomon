@@ -15,6 +15,8 @@ const FILES = ['questions.json', 'tags.json', 'topics.json', 'explanations.json'
 
 // 公開リポジトリでは空にしておくファイル
 const PRIVATE = { 'tags.json': '分野タグ', 'topics.json': '論点の一覧', 'explanations.json': '解説' };
+// 上の3つを暗号にしたもの（scripts/lock.mjs が作る）。これは公開してよい
+const LOCKED = 'data/locked.json';
 
 const KEYS = {
   question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'answer', 'note'],
@@ -170,7 +172,9 @@ export function checkData({ questions, tags, topicLists, explanations, exams }, 
   return errors;
 }
 
-// 公開リポジトリには、分野タグ・論点の一覧・解説を1件も入れない。root の中をすべて調べる
+const isBase64 = (value) => typeof value === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+
+// 公開リポジトリには、分野タグ・論点の一覧・解説を1件も入れない（暗号にしたものだけ）。root の中をすべて調べる
 export function checkPublic(root) {
   const errors = [];
   const skip = new Set(['node_modules', 'dist', '.git']);
@@ -182,6 +186,14 @@ export function checkPublic(root) {
       const where = relative(root, path);
       if (entry.isDirectory()) {
         walk(path);
+        continue;
+      }
+      if (entry.name === 'site_key.txt') errors.push(`${where}：合言葉のファイル。公開リポジトリには入れない`);
+      if (where === LOCKED) {
+        const { iv, data, ...others } = JSON.parse(readFileSync(path, 'utf8'));
+        if (!isBase64(iv) || !isBase64(data) || Object.keys(others).length > 0) {
+          errors.push(`${where}：暗号でないものが入っている。npm run lock で作り直す`);
+        }
         continue;
       }
       const inData = where.startsWith('data/');
