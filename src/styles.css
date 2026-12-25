@@ -839,7 +839,8 @@ section + section > .group {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::after {
     transition: none !important;
   }
 }
