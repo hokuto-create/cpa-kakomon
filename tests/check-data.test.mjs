@@ -40,7 +40,7 @@ function errorsAfter(change, editorName = '名前') {
   return checkData(data, editorName);
 }
 
-test('サンプルのデータは点検に通る', () => {
+test('いまのデータ（本試験の問題とサンプル）は点検に通る', () => {
   assert.deepEqual(checkData(readData(join(root, 'data/sample'))), []);
 });
 
@@ -57,6 +57,7 @@ const mistakes = [
   ['同じ番号が2つ', (d) => (d.questions[0].answer = [2, 2]), /1〜2 の番号/],
   ['同じ id の問題', (d) => d.questions.push({ ...d.questions[0], no: 2 }), /同じものが2つ/],
   ['同じ回に同じ問題番号', (d) => d.questions.push({ ...d.questions[0], id: 'law-2099-2-02' }), /問題1：同じものが2つ/],
+  ['問題番号が抜けている', (d) => d.questions.push({ ...d.questions[0], id: 'law-2099-2-03', no: 3 }), /番号が抜けている/],
   ['exams.json にない回', (d) => (d.questions[0].session = 1), /回がない/],
   ['知らない科目', (d) => (d.questions[0].subject = 'math'), /知らない科目/],
   ['選択肢が足りない', (d) => (d.questions[0].choices = ['1つ']), /選択肢/],

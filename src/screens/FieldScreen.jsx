@@ -4,7 +4,7 @@ import { Link } from '../components/Link.jsx';
 import { PaidLink, useShowPaid } from '../components/PaidDialog.jsx';
 import { ChevronIcon, LockIcon } from '../components/icons.jsx';
 import { canUseField } from '../core/access.js';
-import { fieldsOf } from '../core/data.js';
+import { fieldsOf, onlySamplesTagged } from '../core/data.js';
 import { dataset } from '../dataset.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
@@ -18,6 +18,11 @@ export function FieldScreen({ subject }) {
 
   return (
     <>
+      {onlySamplesTagged(dataset) && (
+        <p className="note">
+          ここにあるのは、サンプルの問題だけです。本試験の問題には分野を付けていないので、「年度別」から解いてください。
+        </p>
+      )}
       {fields.map((item) =>
         canUse(item) ? (
           <FieldCard key={item.field} {...item} openAtFirst={item.field === firstOpen} />

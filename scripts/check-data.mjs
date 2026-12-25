@@ -1,14 +1,16 @@
 // 問題データの点検。まちがいがあれば止める（npm run check・npm run build・公開のときに動く）。
-//   node scripts/check-data.mjs          … サンプル（または環境変数 KAKOMON_DATA の場所）を点検
+//   node scripts/check-data.mjs
+// 画面に出すデータ（本試験の問題に、サンプルか環境変数 KAKOMON_DATA の場所のデータを足したもの）を点検する。
 // あわせて、公開リポジトリに本物の分野タグ・解説が混ざっていないかも調べる。
 
 import { readFileSync, readdirSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITOR_NAME } from '../src/config.js';
 import { examKey } from '../src/core/data.js';
 import { findSubject } from '../src/core/subjects.js';
 
+const ROOT = resolve(import.meta.dirname, '..');
 const FILES = ['questions.json', 'tags.json', 'explanations.json', 'exams.json'];
 const SAMPLE_ID = /^sample-/;
 
@@ -101,6 +103,12 @@ export function checkData({ questions, tags, explanations, exams }, editorName =
     }
   }
 
+  // 回ごとに、問題1から番号が続いているか（入れ忘れを見つける）
+  for (const [key, list] of Map.groupBy(questions, (q) => `${examKey(q)}/${q.subject}`)) {
+    const last = Math.max(...list.map((q) => q.no));
+    if (last > list.length) errors.push(`questions.json ${key}：番号が抜けている（問題${last}まであるのに ${list.length}問）`);
+  }
+
   // 分野・論点
   const tagged = new Set();
   for (const tag of tags) {
@@ -167,16 +175,21 @@ export function checkPublic(root) {
   return errors;
 }
 
+// 画面に出すデータ：本試験の問題と出典に、dir の4つのファイルを足す（src/dataset.js と同じ）
 export function readData(dir) {
-  const read = (name) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
-  return Object.fromEntries(FILES.map((name) => [basename(name, '.json'), read(name)]));
+  const read = (folder, name) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
+  const exam = join(ROOT, 'data/exam');
+  return {
+    exams: [...read(exam, 'exams.json'), ...read(dir, 'exams.json')],
+    questions: [...read(exam, 'questions.json'), ...read(dir, 'questions.json')],
+    tags: read(dir, 'tags.json'),
+    explanations: read(dir, 'explanations.json'),
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const dir = resolve(root, process.env.KAKOMON_DATA ?? 'data/sample');
-  const data = readData(dir);
-  const errors = [...checkPublic(root), ...checkData(data)];
+  const data = readData(resolve(ROOT, process.env.KAKOMON_DATA ?? 'data/sample'));
+  const errors = [...checkPublic(ROOT), ...checkData(data)];
   if (errors.length > 0) {
     console.error(`データの点検：${errors.length}件のまちがい`);
     for (const error of errors) console.error(`・${error}`);

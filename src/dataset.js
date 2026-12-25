@@ -1,8 +1,16 @@
-// 問題データの読み込み。@data の場所は vite.config.js で決まる（ふだんは data/sample）
-import exams from '@data/exams.json';
+// 問題データの読み込み。本試験の問題と出典（data/exam）に、@data のフォルダの4つのファイルを足す。
+// @data の場所は vite.config.js で決まる（ふだんは data/sample）
+import extraExams from '@data/exams.json';
 import explanations from '@data/explanations.json';
-import questions from '@data/questions.json';
+import extraQuestions from '@data/questions.json';
 import tags from '@data/tags.json';
+import exams from '../data/exam/exams.json';
+import questions from '../data/exam/questions.json';
 import { joinData } from './core/data.js';
 
-export const dataset = joinData({ exams, questions, tags, explanations });
+export const dataset = joinData({
+  exams: [...exams, ...extraExams],
+  questions: [...questions, ...extraQuestions],
+  tags,
+  explanations,
+});
