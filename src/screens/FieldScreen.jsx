@@ -4,13 +4,25 @@ import { Link } from '../components/Link.jsx';
 import { PaidLink, useShowPaid } from '../components/PaidDialog.jsx';
 import { ChevronIcon, LockIcon } from '../components/icons.jsx';
 import { canUseField } from '../core/access.js';
-import { fieldsOf, onlySamplesTagged } from '../core/data.js';
+import { fieldsOf, hasTags } from '../core/data.js';
 import { dataset } from '../dataset.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
 
 export function FieldScreen({ subject }) {
   const { paid } = useApp();
+  if (!hasTags(dataset)) {
+    return (
+      <section className="card">
+        <h2>分野別は準備中です</h2>
+        <p>問題にまだ分野を付けていません。年度別から解いてください。</p>
+        <Link to="/year" className="button">
+          年度別から解く
+        </Link>
+      </section>
+    );
+  }
+
   const fields = fieldsOf(dataset, subject);
   const canUse = ({ field }) => canUseField(subject, field, paid);
   const firstOpen = fields.find(canUse)?.field;
@@ -18,11 +30,6 @@ export function FieldScreen({ subject }) {
 
   return (
     <>
-      {onlySamplesTagged(dataset) && (
-        <p className="note">
-          ここにあるのは、サンプルの問題だけです。本試験の問題には分野を付けていないので、「年度別」から解いてください。
-        </p>
-      )}
       {fields.map((item) =>
         canUse(item) ? (
           <FieldCard key={item.field} {...item} openAtFirst={item.field === firstOpen} />

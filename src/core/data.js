@@ -27,8 +27,8 @@ export function joinData({ exams, questions, tags, explanations }) {
   return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])) };
 }
 
-// 分野の付いた問題がサンプルだけか（公開版では、本試験の問題に分野を付けていない）
-export const onlySamplesTagged = (data) => data.questions.every((q) => !q.tag || q.sample);
+// 分野の付いた問題があるか（公開版では、問題に分野を付けていない）
+export const hasTags = (data) => data.questions.some((q) => q.tag);
 
 // ---- 解答画面で順に解く「問題の並び」 ----
 
@@ -50,7 +50,7 @@ export function yearsOf(data, subjectId) {
     const questions = questionsOfExam(data, subjectId, exam.key);
     if (questions.length === 0) continue;
     let group = years.find((y) => y.year === exam.year);
-    if (!group) years.push((group = { year: exam.year, sample: Boolean(exam.sample), exams: [] }));
+    if (!group) years.push((group = { year: exam.year, exams: [] }));
     group.exams.push({ exam, questions });
   }
   return years;

@@ -1,8 +1,0 @@
-[
-  { "id": "sample-law-2-01", "field": "設立", "topics": ["定款"] },
-  { "id": "sample-law-2-02", "field": "機関", "topics": ["取締役会"] },
-  { "id": "sample-law-2-03", "field": "計算", "topics": ["剰余金の配当"] },
-  { "id": "sample-law-1-01", "field": "設立", "topics": ["発起人"] },
-  { "id": "sample-law-1-02", "field": "株式・新株予約権", "topics": ["株式の譲渡"] },
-  { "id": "sample-law-1-03", "field": "機関", "topics": ["株主総会"] }
-]

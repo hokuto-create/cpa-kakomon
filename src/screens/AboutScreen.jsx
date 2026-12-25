@@ -6,9 +6,7 @@ import { ANSWER_NOTE, fullCitation } from '../core/cite.js';
 import { dataset } from '../dataset.js';
 import { useApp } from '../state.jsx';
 
-const officialExams = dataset.exams.filter((exam) => !exam.sample); // 新しい順
-const sampleCount = dataset.questions.filter((question) => question.sample).length;
-const officialCount = dataset.questions.length - sampleCount;
+const { exams, questions } = dataset; // exams は新しい順
 
 export function AboutScreen() {
   const { paid, switchPaid } = useApp();
@@ -35,12 +33,8 @@ export function AboutScreen() {
       <section className="card">
         <h2>いま入っている問題</h2>
         <p>
-          本試験の問題は、{officialExams.at(-1).fullName}から{officialExams[0].fullName}までの、{officialExams.length}回・
-          {officialCount}問です。
+          本試験の問題は、{exams.at(-1).fullName}から{exams[0].fullName}までの、{exams.length}回・{questions.length}問です。
         </p>
-        {sampleCount > 0 && (
-          <p>「サンプル」の印の付いた{sampleCount}問は、このアプリのために作った仮の問題です。本試験の問題ではありません。</p>
-        )}
       </section>
 
       {/* 課金を入れるときは、この切り替えを外す（platform/purchase.js） */}
@@ -61,12 +55,12 @@ function SourceList() {
     <div className="card fold-card">
       <button type="button" className="fold-head" aria-expanded={open} onClick={toggle}>
         <strong>回ごとの出典</strong>
-        <span className="count">{officialExams.length}回</span>
+        <span className="count">{exams.length}回</span>
         <ChevronIcon />
       </button>
       <Fold open={open}>
         <div className="fold-body">
-          {officialExams.map((exam) => (
+          {exams.map((exam) => (
             <Citation key={exam.key} exam={exam} />
           ))}
         </div>
