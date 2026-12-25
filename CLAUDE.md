@@ -6,7 +6,8 @@
 ## 守ること
 - **このリポジトリは公開。本物の分野タグ・解説を入れない**（ユーザーの指示）。コミットメッセージ・PR の本文も公開
   - 公開したサイトの中身は、画面で鍵をかけても誰でも読める。だから本物の分野タグ・解説は、アプリ版を作るときだけ、非公開の場所から取り込む（下の「データ」の `KAKOMON_DATA`）
-  - `npm run check` が、リポジトリの中の `tags.json`・`explanations.json` を全部調べ、1件でも入っていれば止める（公開もされない）
+  - 本物の論点の名前の一覧（`topics.json`）も、分野タグと同じ扱いで入れない
+  - `npm run check` が、リポジトリの中の `tags.json`・`topics.json`・`explanations.json` を全部調べ、1件でも入っていれば止める（公開もされない）
 - 予備校の教材の図や文章は使わない（ユーザーの指示）。ほかのリポジトリにある、配られた問題集・教材の中身も持ち込まない
 - 本試験の問題には、出典・加工した旨・加工した人の名前を必ず出す（下の「出典」）
 
@@ -35,7 +36,7 @@
 - `data/`＝公開してよいデータだけ。`data/exam/`＝本試験の問題と出典、`data/extra/`＝足すデータ（公開版では空）
 
 ## データ
-本試験は `data/exam/` に2つ（`questions.json`・`exams.json`）、足すデータは `data/extra/` に4つ（中身は空）。画面には両方を足したものが出る（`src/dataset.js`）。id でつなぐ。書き方のまちがいは `npm run check` が見つける。
+本試験は `data/exam/` に2つ（`questions.json`・`exams.json`）、足すデータは `data/extra/` に5つ（中身は空）。画面には両方を足したものが出る（`src/dataset.js`）。id でつなぐ。書き方のまちがいは `npm run check` が見つける。
 
 `questions.json`：
 ```json
@@ -56,12 +57,13 @@
 - `note` は、答えたあとの帯に出る一文。法改正で正解が成り立たなくなった問題は、`answer` を変えずに `note` に注意を書く
 - `statements`（肢）はない問題もある
 
-ほかの3つ：
-- `tags.json`：`{ "id", "field": "設立", "topics": ["定款"] }`。分野は `subjects.js` の `fields` にあるものだけ
+ほかの4つ：
+- `tags.json`：`{ "id", "field": "設立", "topics": ["定款"] }`。分野は `subjects.js` の `fields` にあるものだけ。論点は、問題の中心になるものから書く
+- `topics.json`：分野ごとの論点の一覧。`{ "subject": "law", "field": "設立", "topics": ["定款", …] }`。書いた順（条文の順）に分野別の画面に出る。中身があれば、`tags.json` の論点はこの一覧にある名前だけを使う（書きまちがいで論点が分かれないように、点検で止める）
 - `explanations.json`：`{ "id", "text", "statements": ["アの説明", …] }`。`statements` はなくてもよい。今は空
 - `exams.json`：回ごとに1件。書いた順に画面に出る（新しい回を上に）。本試験の回には出典を書く：`{ "year", "session", "sources": [{ "title", "url" }], "accessed": "2026-12-25" }`
 
-アプリ版は、本物の `tags.json`・`explanations.json` を入れたフォルダを、このリポジトリの**外**（隣）に置いて指定する：`KAKOMON_DATA=../（フォルダ） npm run build`。`data/extra/` の代わりに、そのフォルダの4つのファイルが本試験の問題に足される（`questions.json`・`exams.json` は、足す問題がなければ `[]`）。できた `dist/` は公開しない。
+アプリ版は、本物の `tags.json`・`topics.json`・`explanations.json` を入れたフォルダを、このリポジトリの**外**（隣）に置いて指定する：`KAKOMON_DATA=../（フォルダ） npm run build`。`data/extra/` の代わりに、そのフォルダの5つのファイルが本試験の問題に足される（`questions.json`・`exams.json` は、足す問題がなければ `[]`）。できた `dist/` は公開しない。
 
 記録は `{ id, choice, at }` だけを保存し、正誤は毎回いまの正解と照らして出す（正解の入力を直すと、過去の記録も正しくなる）。保存のキーは頭に `cpa-kakomon:` を付ける（同じアカウントのほかのサイトと保存場所が共通のため）。
 

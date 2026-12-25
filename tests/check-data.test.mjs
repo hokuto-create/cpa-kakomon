@@ -31,6 +31,7 @@ const valid = () => ({
     },
   ],
   tags: [{ id: 'law-2099-2-01', field: '設立', topics: ['定款'] }],
+  topicLists: [{ subject: 'law', field: '設立', topics: ['総論', '定款'] }],
   explanations: [{ id: 'law-2099-2-01', text: '説明' }],
 });
 
@@ -48,6 +49,7 @@ test('正しいデータにはまちがいを出さない', () => {
   assert.deepEqual(errorsAfter(() => {}), []);
   assert.deepEqual(errorsAfter((d) => (d.questions[0].answer = [1, 2])), []);
   assert.deepEqual(errorsAfter((d) => Object.assign(d.questions[0], { answer: [], note: '理由' })), []);
+  assert.deepEqual(errorsAfter((d) => (d.topicLists = [])), []); // 論点の一覧はなくてもよい
 });
 
 const mistakes = [
@@ -65,6 +67,13 @@ const mistakes = [
   ['問題のファイルに分野が混ざっている', (d) => (d.questions[0].field = '設立'), /知らない項目 field/],
   ['知らない分野', (d) => (d.tags[0].field = '設立総論'), /subjects.js にない分野/],
   ['論点がない', (d) => (d.tags[0].topics = []), /論点/],
+  ['一覧にない論点', (d) => (d.tags[0].topics = ['定款', '定かん']), /にない論点 定かん/],
+  ['ほかの分野の論点', (d) => (d.tags[0].field = '機関'), /topics.json の「機関」にない論点 定款/],
+  ['論点の一覧に知らない分野', (d) => (d.topicLists[0].field = '設立総論'), /topics.json 設立総論：subjects.js にない分野/],
+  ['論点の一覧に知らない科目', (d) => (d.topicLists[0].subject = 'math'), /topics.json 設立：知らない科目/],
+  ['論点の一覧に同じ論点', (d) => d.topicLists[0].topics.push('定款'), /同じ論点が2つ/],
+  ['論点の一覧に同じ分野', (d) => d.topicLists.push({ ...d.topicLists[0] }), /topics.json 設立：同じものが2つ/],
+  ['論点の一覧が空の分野', (d) => (d.topicLists[0].topics = []), /topics.json 設立：topics（論点）がない/],
   ['問題のないタグ', (d) => (d.tags[0].id = 'law-2099-2-99'), /tags.json.*この id の問題がない/],
   ['問題のない解説', (d) => (d.explanations[0].id = 'law-2099-2-99'), /explanations.json.*この id の問題がない/],
   ['肢ごとの解説の数が違う', (d) => (d.explanations[0].statements = ['アだけ']), /肢と同じ数/],
@@ -99,10 +108,12 @@ test('本物の分野タグ・解説が、どこかに混ざったら見つけ�
 
   put('data/official/tags.json', [{ id: 'law-2099-2-01' }]);
   put('src/explanations.json', [{ id: 'law-2099-2-01' }]);
+  put('data/topics.json', [{ subject: 'law', field: '設立', topics: ['定款'] }]);
   put('data/official/memo.json', []);
   const errors = checkPublic(dir);
-  assert.equal(errors.length, 3);
+  assert.equal(errors.length, 4);
   assert.ok(errors.some((e) => /official\/tags.json.*分野タグが 1件/.test(e)));
   assert.ok(errors.some((e) => /src\/explanations.json.*解説が 1件/.test(e)));
+  assert.ok(errors.some((e) => /data\/topics.json.*論点の一覧が 1件/.test(e)));
   assert.ok(errors.some((e) => /memo.json/.test(e)));
 });

@@ -84,6 +84,20 @@ test('分野別：subjects.js の順に並び、論点が2つの問題は両方�
   ]);
 });
 
+test('分野別：論点は一覧の順に並び、一覧にない論点は後ろに出る', () => {
+  const topicLists = [
+    { subject: 'audit', field: '機関', topics: ['株主総会'] },
+    { subject: 'law', field: '機関', topics: ['監査役', 'まだ問題のない論点', '取締役会'] },
+  ];
+  const fields = fieldsOf({ ...data, topicLists }, law);
+  assert.deepEqual(fields[0].topics.map((t) => t.topic), ['定款']);
+  assert.deepEqual(fields[1].topics.map((t) => [t.topic, ids(t.questions)]), [
+    ['監査役', ['d']],
+    ['取締役会', ['a', 'c']],
+    ['株主総会', ['a']],
+  ]);
+});
+
 test('分野の付いた問題があるかを見分ける', () => {
   assert.equal(hasTags(data), true);
   assert.equal(hasTags(joinData({ exams: data.exams, questions: data.questions, tags: [], explanations: [] })), false);
