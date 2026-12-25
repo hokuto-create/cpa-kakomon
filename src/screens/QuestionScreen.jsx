@@ -6,7 +6,7 @@ import { PaidLink } from '../components/PaidDialog.jsx';
 import { ExplanationCard, ResultBand, Statements, TagCard } from '../components/Result.jsx';
 import { SaveWarning } from '../components/SaveWarning.jsx';
 import { canUseField } from '../core/access.js';
-import { shortCitation } from '../core/cite.js';
+import { ANSWER_NOTE, shortCitation } from '../core/cite.js';
 import { questionsOfExam, questionsOfField, questionsOfSubject, questionsOfTopic } from '../core/data.js';
 import { wrongQuestions } from '../core/stats.js';
 import { findSubject } from '../core/subjects.js';
@@ -145,6 +145,7 @@ function Solve({ question, list }) {
         </>
       )}
       <p className="source">{shortCitation(exam)}</p>
+      {!exam.sample && <p className="source">{ANSWER_NOTE}</p>}
     </PageLayout>
   );
 }

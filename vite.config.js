@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// 問題データの場所。ふだんは公開してよいサンプル。
-// アプリ版を作るときだけ、環境変数 KAKOMON_DATA で非公開のデータのフォルダに替える（4つのファイルを同じ名前で置く）。
+// 本試験の問題（data/exam）に足すデータの場所。ふだんは公開してよいサンプル。
+// アプリ版を作るときだけ、環境変数 KAKOMON_DATA で、本物の分野タグと解説の入った非公開のフォルダに替える。
 const dataDir = resolve(process.env.KAKOMON_DATA ?? 'data/sample');
 
 export default defineConfig({
@@ -11,4 +11,5 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@data': dataDir } },
   server: { fs: { allow: ['.', dataDir] } },
+  build: { chunkSizeWarningLimit: 2000 }, // 問題の文章も1つのファイルに入れるので、大きさの注意（500 kB）は出さない
 });

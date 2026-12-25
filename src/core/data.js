@@ -27,6 +27,9 @@ export function joinData({ exams, questions, tags, explanations }) {
   return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])) };
 }
 
+// 分野の付いた問題がサンプルだけか（公開版では、本試験の問題に分野を付けていない）
+export const onlySamplesTagged = (data) => data.questions.every((q) => !q.tag || q.sample);
+
 // ---- 解答画面で順に解く「問題の並び」 ----
 
 export const questionsOfSubject = (data, subjectId) => data.questions.filter((q) => q.subject === subjectId);
