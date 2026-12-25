@@ -669,9 +669,10 @@ section + section > .group {
   cursor: default;
 }
 .choices.short label {
+  gap: 8px;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 8px 4px; /* 幅320pxでも、番号・字・印が1行に入るように */
   font-size: 17px;
 }
 .choice-no {
@@ -684,8 +685,7 @@ section + section > .group {
   font-weight: 700;
 }
 .choices.short .choice-mark {
-  position: absolute;
-  right: 9px;
+  margin-left: 0; /* 字の後ろに並べる（右端に重ねて置くと、狭い画面で字にかかる） */
 }
 .choices label.chosen {
   border-color: var(--navy);
