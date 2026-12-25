@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "check": "node scripts/check-data.mjs",
+    "lock": "node scripts/lock.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "build": "npm run check && vite build",
     "preview": "vite preview"

@@ -9,12 +9,11 @@ import { ANSWER_NOTE, shortCitation } from '../core/cite.js';
 import { questionsOfExam, questionsOfField, questionsOfSubject, questionsOfTopic } from '../core/data.js';
 import { wrongQuestions } from '../core/stats.js';
 import { findSubject } from '../core/subjects.js';
-import { dataset } from '../dataset.js';
 import { path, redirect } from '../router.js';
 import { useApp } from '../state.jsx';
 
 // どの並びで解いているか（題・戻るタブ・問題）。params は URL の「並び」のところ
-function findList({ question, type, topic, savedIds, latest, paid }) {
+function findList({ dataset, question, type, topic, savedIds, latest, paid }) {
   const { subject, exam, tag } = question;
   if (tag && (type === 'field' || (type === 'topic' && tag.topics.includes(topic)))) {
     return {
@@ -48,7 +47,7 @@ function findList({ question, type, topic, savedIds, latest, paid }) {
 }
 
 export function QuestionScreen({ route }) {
-  const { latest, paid } = useApp();
+  const { dataset, latest, paid } = useApp();
   const [, id, type, topic] = route.parts;
   const question = dataset.byId.get(id);
 
@@ -63,7 +62,7 @@ export function QuestionScreen({ route }) {
     );
   }
 
-  const list = findList({ question, type, topic, savedIds: route.state.ids, latest, paid });
+  const list = findList({ dataset, question, type, topic, savedIds: route.state.ids, latest, paid });
   if (list.locked) {
     return (
       <PageLayout title={list.title} back={list.back}>

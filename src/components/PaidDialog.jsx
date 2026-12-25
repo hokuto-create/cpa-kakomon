@@ -1,5 +1,4 @@
 import { createContext, useContext, useRef } from 'react';
-import { dataset } from '../dataset.js';
 import { useApp } from '../state.jsx';
 
 const DialogContext = createContext(null);
@@ -7,12 +6,11 @@ const DialogContext = createContext(null);
 // 「有料版でできること」の窓を開く
 export const useShowPaid = () => useContext(DialogContext);
 
-const hasExplanations = dataset.questions.some((question) => question.explanation);
-
 export function PaidDialogProvider({ children }) {
   const dialog = useRef(null);
-  const { switchPaid } = useApp();
+  const { dataset, switchPaid } = useApp();
   const close = () => dialog.current.close();
+  const hasExplanations = dataset.questions.some((question) => question.explanation);
 
   return (
     <DialogContext value={() => dialog.current.showModal()}>

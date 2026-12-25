@@ -3,7 +3,6 @@ import { Link } from '../components/Link.jsx';
 import { ChevronIcon } from '../components/icons.jsx';
 import { yearsOf } from '../core/data.js';
 import { statusOf, summarize } from '../core/stats.js';
-import { dataset } from '../dataset.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
 
@@ -11,7 +10,7 @@ const MARKS = { correct: '○', wrong: '×', new: '–' };
 const MARK_NAMES = { correct: '正解', wrong: '不正解', new: 'まだ' };
 
 export function YearScreen({ subject }) {
-  const { latest } = useApp();
+  const { dataset, latest } = useApp();
   const years = yearsOf(dataset, subject.id);
 
   // 最初に開いておく回：途中の回。なければ一番上の回
