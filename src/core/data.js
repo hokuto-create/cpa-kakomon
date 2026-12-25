@@ -1,0 +1,68 @@
+// questions・tags・explanations は id で、exams（回の名前と出典）は年度と回でつなぐ。
+
+const SESSION_NAMES = { 1: '第Ⅰ回', 2: '第Ⅱ回' };
+
+export const examKey = ({ year, session }) => `${year}/${session}`;
+
+export function joinData({ exams, questions, tags, explanations }) {
+  const tagById = new Map(tags.map((tag) => [tag.id, tag]));
+  const explanationById = new Map(explanations.map((item) => [item.id, item]));
+
+  // 画面に出る順＝exams.json に書いた順（新しい回を上に書く）
+  const examList = exams.map((exam) => {
+    const sessionName = exam.name ?? SESSION_NAMES[exam.session];
+    return { ...exam, key: examKey(exam), sessionName, fullName: `${exam.year} ${sessionName}` };
+  });
+  const examOrder = new Map(examList.map((exam, index) => [exam.key, index]));
+
+  const joined = questions
+    .map((question) => ({
+      ...question,
+      exam: examList[examOrder.get(examKey(question))],
+      tag: tagById.get(question.id) ?? null,
+      explanation: explanationById.get(question.id) ?? null,
+    }))
+    .sort((a, b) => examOrder.get(a.exam.key) - examOrder.get(b.exam.key) || a.no - b.no);
+
+  return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])) };
+}
+
+// ---- 解答画面で順に解く「問題の並び」 ----
+
+export const questionsOfSubject = (data, subjectId) => data.questions.filter((q) => q.subject === subjectId);
+
+export const questionsOfExam = (data, subjectId, key) =>
+  questionsOfSubject(data, subjectId).filter((q) => q.exam.key === key);
+
+export const questionsOfField = (data, subjectId, field) =>
+  questionsOfSubject(data, subjectId).filter((q) => q.tag?.field === field);
+
+export const questionsOfTopic = (data, subjectId, field, topic) =>
+  questionsOfField(data, subjectId, field).filter((q) => q.tag.topics.includes(topic));
+
+// 年度 → 回。その科目の問題がある回だけ
+export function yearsOf(data, subjectId) {
+  const years = [];
+  for (const exam of data.exams) {
+    const questions = questionsOfExam(data, subjectId, exam.key);
+    if (questions.length === 0) continue;
+    let group = years.find((y) => y.year === exam.year);
+    if (!group) years.push((group = { year: exam.year, sample: Boolean(exam.sample), exams: [] }));
+    group.exams.push({ exam, questions });
+  }
+  return years;
+}
+
+// 分野 → 論点。その科目の問題がある分野だけ（並びは subjects.js の fields の順）
+export function fieldsOf(data, subject) {
+  return subject.fields
+    .map((field) => {
+      const questions = questionsOfField(data, subject.id, field);
+      const topics = [...new Set(questions.flatMap((q) => q.tag.topics))].map((topic) => ({
+        topic,
+        questions: questionsOfTopic(data, subject.id, field, topic),
+      }));
+      return { field, questions, topics };
+    })
+    .filter(({ questions }) => questions.length > 0);
+}

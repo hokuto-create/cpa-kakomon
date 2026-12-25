@@ -1,0 +1,74 @@
+import { APP_NAME } from '../config.js';
+import { goBack, useRoute } from '../router.js';
+import { Link } from './Link.jsx';
+import { CalendarIcon, ChartIcon, ChevronIcon, ListIcon } from './icons.jsx';
+
+const TABS = [
+  { id: 'year', name: '年度別', icon: CalendarIcon },
+  { id: 'field', name: '分野別', icon: ListIcon },
+  { id: 'record', name: '記録', icon: ChartIcon },
+];
+
+// 3つのタブの画面（年度別・分野別・記録）
+export function TabLayout({ tab, subject, children }) {
+  const { name } = TABS.find(({ id }) => id === tab);
+  return (
+    <div className="screen">
+      <header className="cover">
+        <div className="wrap">
+          <div className="cover-row">
+            <span>{APP_NAME}</span>
+            <Link to="/about" className="pill">
+              出典・設定
+            </Link>
+          </div>
+          <h1>
+            {subject.name}
+            <span className="sr-only">　{name}</span>
+          </h1>
+        </div>
+      </header>
+      <main className="wrap main">{children}</main>
+      <nav className="tabs" aria-label="画面の切り替え">
+        {TABS.map(({ id, name, icon: Icon }) => (
+          <Link key={id} to={`/${id}`} aria-current={id === tab ? 'page' : undefined}>
+            <Icon />
+            {name}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+// 「戻る」の名前と動き。来た画面の名前を出す。URL を直接開いたときは、fallback の画面へ
+export function useBack(fallback) {
+  const { state } = useRoute();
+  const { id, name } = TABS.find((tab) => tab.id === state.from) ?? TABS.find((tab) => tab.id === fallback);
+  return { name, go: () => goBack(`/${id}`) };
+}
+
+// 上に「戻る」のある画面（解答画面・出典と設定）。back は、URL を直接開いたときに戻るタブ
+export function PageLayout({ title, back, right, bottom, children }) {
+  const { name, go } = useBack(back);
+  return (
+    <div className="screen">
+      <header className="bar">
+        <div className="wrap bar-row">
+          <button type="button" className="back" onClick={go}>
+            <ChevronIcon />
+            {name}
+          </button>
+          <h1>{title}</h1>
+          <span className="bar-right">{right}</span>
+        </div>
+      </header>
+      <main className="wrap main">{children}</main>
+      {bottom && (
+        <div className="bottom">
+          <div className="wrap">{bottom}</div>
+        </div>
+      )}
+    </div>
+  );
+}
