@@ -160,12 +160,11 @@ export function checkData({ questions, tags, topicLists, explanations, exams }, 
     explained.add(explanation.id);
     const question = questionById.get(explanation.id);
     if (!question) errors.push(`${where}：この id の問題がない`);
-    if (!isText(explanation.text)) errors.push(`${where}：text（解説）がない`);
-    if (explanation.statements !== undefined) {
-      const count = question?.statements?.length;
-      if (!isTextList(explanation.statements) || explanation.statements.length !== count) {
-        errors.push(`${where}：statements（肢ごとの解説）は、問題の肢と同じ数にする`);
-      }
+    const { text, statements } = explanation;
+    if (text === undefined && statements === undefined) errors.push(`${where}：statements（肢ごとの解説）か text（全体の解説）を書く`);
+    if (text !== undefined && !isText(text)) errors.push(`${where}：text（全体の解説）が空`);
+    if (statements !== undefined && (!isTextList(statements) || statements.length !== question?.statements?.length)) {
+      errors.push(`${where}：statements（肢ごとの解説）は、問題の肢と同じ数にする`);
     }
   }
 

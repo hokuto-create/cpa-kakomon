@@ -50,6 +50,7 @@ test('正しいデータにはまちがいを出さない', () => {
   assert.deepEqual(errorsAfter((d) => (d.questions[0].answer = [1, 2])), []);
   assert.deepEqual(errorsAfter((d) => Object.assign(d.questions[0], { answer: [], note: '理由' })), []);
   assert.deepEqual(errorsAfter((d) => (d.topicLists = [])), []); // 論点の一覧はなくてもよい
+  assert.deepEqual(errorsAfter((d) => (d.explanations[0] = { id: 'law-2099-2-01', statements: ['い', 'ろ'] })), []); // 解説は、肢ごとだけでもよい
 });
 
 const mistakes = [
@@ -76,6 +77,8 @@ const mistakes = [
   ['論点の一覧が空の分野', (d) => (d.topicLists[0].topics = []), /topics.json 設立：topics（論点）がない/],
   ['問題のないタグ', (d) => (d.tags[0].id = 'law-2099-2-99'), /tags.json.*この id の問題がない/],
   ['問題のない解説', (d) => (d.explanations[0].id = 'law-2099-2-99'), /explanations.json.*この id の問題がない/],
+  ['解説の中身がない', (d) => delete d.explanations[0].text, /statements.*text.*を書く/],
+  ['全体の解説が空', (d) => (d.explanations[0].text = ' '), /text（全体の解説）が空/],
   ['肢ごとの解説の数が違う', (d) => (d.explanations[0].statements = ['アだけ']), /肢と同じ数/],
   ['出典がない', (d) => delete d.exams[0].sources, /出典/],
   ['出典の URL が https でない', (d) => (d.exams[0].sources[0].url = 'http://example.com'), /出典/],

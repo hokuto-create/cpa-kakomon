@@ -637,6 +637,24 @@ section + section > .group {
   line-height: 2.04; /* 17px × 1.8 の行と高さをそろえる */
   color: var(--gold-d);
 }
+/* 肢ごとの解説。記号の横に○×を付け、字は問題文より少し小さくする */
+.marked li {
+  grid-template-columns: 2.6em 1fr;
+  font-size: 16px;
+}
+.marked .letter {
+  line-height: 1.92;
+}
+.marked b {
+  margin-left: 0.2em;
+  font-family: var(--mark);
+}
+.marked .correct {
+  color: var(--ok);
+}
+.marked .wrong {
+  color: var(--ng);
+}
 .choices {
   display: grid;
   gap: 8px;
