@@ -166,6 +166,12 @@ test('出典：加工した旨と利用日を出す', () => {
   });
 });
 
+test('1年に1回だけの年：回の番号の代わりに name を出し、出典には付けない', () => {
+  const { exams } = joinData({ exams: [{ year: '令和3年', session: 1, name: '短答式' }], questions: [], tags: [], explanations: [] });
+  assert.equal(exams[0].fullName, '令和3年 短答式');
+  assert.equal(shortCitation(exams[0]), '出典：令和3年短答式試験（公認会計士・監査審査会）を加工して作成');
+});
+
 // ---- 記録の保存 ----
 
 function memoryStorage(entries = {}) {

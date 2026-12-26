@@ -15,7 +15,9 @@ export function formatAccessed(date) {
 
 // 解答画面の下に出す短い形（くわしい出典は「出典・設定」に出す）
 export function shortCitation(exam) {
-  return `出典：${exam.fullName}短答式試験（${PUBLISHER}）を加工して作成`;
+  // 回の名前（name）を付けたのは、1年に1回だけで、試験の名前に回の番号がない年（令和3年）
+  const sitting = exam.name ? exam.year : exam.fullName;
+  return `出典：${sitting}短答式試験（${PUBLISHER}）を加工して作成`;
 }
 
 // 「出典・設定」に出す形。資料ごとに { title, url } を並べる
