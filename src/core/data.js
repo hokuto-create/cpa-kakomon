@@ -42,6 +42,14 @@ export const questionsOfSubject = (data, subjectId) => data.questions.filter((q)
 // その科目に、分野の付いた問題があるか（合言葉を入れていない公開版では、どの科目にも付いていない）
 export const hasTags = (data, subjectId) => questionsOfSubject(data, subjectId).some((q) => q.tag);
 
+// 分野を付けていない問題が残っている科目で出す文。全部に付いていれば null
+export function partialNote(data, subject) {
+  const questions = questionsOfSubject(data, subject.id);
+  const tagged = questions.filter((q) => q.tag).length;
+  if (tagged === questions.length) return null;
+  return `${subject.name}は、${questions.length}問のうち${tagged}問に分野を付けています。ほかの問題は準備中です。`;
+}
+
 export const questionsOfExam = (data, subjectId, key) =>
   questionsOfSubject(data, subjectId).filter((q) => q.exam.key === key);
 

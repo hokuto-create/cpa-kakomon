@@ -1,5 +1,5 @@
 import { canReadExplanation, canUseField } from '../core/access.js';
-import { LAW_NOTE } from '../core/cite.js';
+import { EXPLANATION_NOTES } from '../core/cite.js';
 import { LETTERS, answerText, isCorrect, isVoid, statementMarks } from '../core/grade.js';
 import { findSubject } from '../core/subjects.js';
 import { useApp } from '../state.jsx';
@@ -45,7 +45,7 @@ export function ExplanationCard({ question }) {
         <>
           {explanation.statements && <Statements statements={explanation.statements} marks={statementMarks(question)} />}
           {explanation.text && <p className="lines">{explanation.text}</p>}
-          <p className="small">{LAW_NOTE}</p>
+          <p className="small">{EXPLANATION_NOTES[question.subject]}</p>
         </>
       )}
     </section>
