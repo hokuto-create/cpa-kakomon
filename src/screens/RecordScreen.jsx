@@ -5,7 +5,7 @@ import { PaidLink } from '../components/PaidDialog.jsx';
 import { SaveWarning } from '../components/SaveWarning.jsx';
 import { LockIcon } from '../components/icons.jsx';
 import { canSeeAnalysis } from '../core/access.js';
-import { hasTags, questionsOfSubject } from '../core/data.js';
+import { hasTags, partialNote, questionsOfSubject } from '../core/data.js';
 import { isCorrect } from '../core/grade.js';
 import { analyze, summarize, wrongQuestions } from '../core/stats.js';
 import { STORAGE_NOTE } from '../platform/storage.js';
@@ -111,6 +111,7 @@ function Analysis({ subject }) {
 
   const { fields, weakTopics } = analyze(dataset, subject, latest);
   const empty = fields.every(({ solved }) => solved === 0);
+  const note = partialNote(dataset, subject);
   return (
     <section className="card">
       <h2>
@@ -122,6 +123,7 @@ function Analysis({ subject }) {
       ) : (
         <AnalysisResult fields={fields} weakTopics={weakTopics} />
       )}
+      {note && <p className="small">{note}</p>}
     </section>
   );
 }

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canReadExplanation, canSeeAnalysis, canUseField } from '../src/core/access.js';
-import { fullCitation, shortCitation } from '../src/core/cite.js';
-import { fieldsOf, hasTags, joinData, yearsOf } from '../src/core/data.js';
+import { EXPLANATION_NOTES, fullCitation, shortCitation } from '../src/core/cite.js';
+import { fieldsOf, hasTags, joinData, partialNote, yearsOf } from '../src/core/data.js';
 import { answerText, choiceLayout, isCorrect, statementMarks } from '../src/core/grade.js';
 import { parseMarkup, placeCells, plainText, widthOf } from '../src/core/markup.js';
 import { createRecordStore } from '../src/core/records.js';
 import { analyze, latestOf, statusOf, summarize, wrongQuestions } from '../src/core/stats.js';
-import { findSubject, subjectOf } from '../src/core/subjects.js';
+import { SUBJECTS, findSubject, subjectOf } from '../src/core/subjects.js';
 
 const law = findSubject('law');
 const PAIRS = ['アイ', 'アウ', 'アエ', 'イウ', 'イエ', 'ウエ'];
@@ -188,6 +188,15 @@ test('分野の付いた問題があるかを見分ける', () => {
   assert.equal(hasTags(data, 'law'), true);
   assert.equal(hasTags(data, 'audit'), false); // 分野を付けていない科目
   assert.equal(hasTags(joinData({ exams: data.exams, questions: data.questions, tags: [], explanations: [] }), 'law'), false);
+});
+
+test('一部の問題にだけ分野を付けた科目では、その数を出す', () => {
+  assert.match(partialNote(data, law), /5問のうち4問/);
+  assert.equal(partialNote({ questions: data.questions.filter((q) => q.tag) }, law), null);
+});
+
+test('分野のある科目には、解説の下に出す注がある', () => {
+  for (const { id, fields } of SUBJECTS) assert.equal(id in EXPLANATION_NOTES, fields.length > 0, id);
 });
 
 test('集計：同じ問題は最後の解答で数える', () => {

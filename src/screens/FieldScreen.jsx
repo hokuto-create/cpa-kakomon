@@ -4,7 +4,7 @@ import { Link } from '../components/Link.jsx';
 import { PaidLink, useShowPaid } from '../components/PaidDialog.jsx';
 import { ChevronIcon, LockIcon } from '../components/icons.jsx';
 import { canUseField } from '../core/access.js';
-import { fieldsOf, hasTags } from '../core/data.js';
+import { fieldsOf, hasTags, partialNote } from '../core/data.js';
 import { path } from '../router.js';
 import { useApp } from '../state.jsx';
 
@@ -26,9 +26,11 @@ export function FieldScreen({ subject }) {
   const canUse = ({ field }) => canUseField(subject, field, paid);
   const firstOpen = fields.find(canUse)?.field;
   const someLocked = !fields.every(canUse);
+  const note = partialNote(dataset, subject);
 
   return (
     <>
+      {note && <p className="note">{note}</p>}
       {fields.map((item) =>
         canUse(item) ? (
           <FieldCard key={item.field} {...item} subject={subject} openAtFirst={item.field === firstOpen} />

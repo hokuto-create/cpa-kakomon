@@ -18,7 +18,7 @@ const CORRECTIONS = [
 
 // 分野と解説のデータがある科目
 const TAGGED = SUBJECTS.filter(({ fields }) => fields.length > 0)
-  .map(({ name }) => name)
+  .map(({ name, partial }) => (partial ? `${name}（一部の回）` : name))
   .join('・');
 
 export function AboutScreen() {
