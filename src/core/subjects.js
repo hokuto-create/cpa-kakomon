@@ -43,7 +43,7 @@ export const SUBJECTS = [
       '内部統制監査',
       '期中レビュー・保証業務',
     ],
-    freeFields: [],
+    freeFields: ['監査総論'],
     partial: true, // 分野と解説を、まだ一部の回にしか付けていない
   },
   { id: 'fin', name: '財務会計論', short: '財務会計', fields: [], freeFields: [] },
