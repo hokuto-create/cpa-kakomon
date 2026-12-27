@@ -10,7 +10,7 @@ import { useApp } from '../state.jsx';
 
 export function FieldScreen({ subject }) {
   const { dataset, paid } = useApp();
-  if (!hasTags(dataset)) {
+  if (!hasTags(dataset, subject.id)) {
     return (
       <section className="card">
         <h2>分野別は準備中です</h2>
@@ -31,7 +31,7 @@ export function FieldScreen({ subject }) {
     <>
       {fields.map((item) =>
         canUse(item) ? (
-          <FieldCard key={item.field} {...item} openAtFirst={item.field === firstOpen} />
+          <FieldCard key={item.field} {...item} subject={subject} openAtFirst={item.field === firstOpen} />
         ) : (
           <LockedField key={item.field} {...item} />
         ),
@@ -46,9 +46,9 @@ export function FieldScreen({ subject }) {
   );
 }
 
-function FieldCard({ field, questions, topics, openAtFirst }) {
+function FieldCard({ subject, field, questions, topics, openAtFirst }) {
   const { paid } = useApp();
-  const [open, toggle] = useFold(`field:${field}`, openAtFirst);
+  const [open, toggle] = useFold(`field:${subject.id}/${field}`, openAtFirst);
   return (
     <div className="card fold-card">
       <button type="button" className="fold-head" aria-expanded={open} onClick={toggle}>

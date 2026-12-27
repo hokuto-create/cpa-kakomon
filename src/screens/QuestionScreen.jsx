@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Material, QuestionText } from '../components/Blocks.jsx';
+import { CaseSheet } from '../components/CaseSheet.jsx';
 import { Choices } from '../components/Choices.jsx';
 import { PageLayout, useBack } from '../components/Layout.jsx';
 import { PaidLink } from '../components/PaidDialog.jsx';
@@ -89,6 +91,7 @@ function Solve({ question, list }) {
   const index = list.questions.indexOf(question);
   const next = list.questions[index + 1];
   const { exam } = question;
+  const [shared, ...headings] = question.cases; // 共通の資料と、その中の小さい見出し（短いので、問題文の上に出す）
 
   useEffect(() => {
     if (!answered) return;
@@ -127,9 +130,19 @@ function Solve({ question, list }) {
         {findSubject(question.subject).name}
         {list.params[0] !== 'exam' && `　${exam.fullName}`}　問題{question.no}
       </p>
-      <p className="question-text lines">{question.text}</p>
+      {shared && <CaseSheet item={shared} no={question.no} />}
+      {headings.map(({ id, text, material }) => (
+        <Fragment key={id}>
+          <QuestionText text={text} />
+          <Material blocks={material} />
+        </Fragment>
+      ))}
+      <QuestionText text={question.text} />
+      {question.material && <Material blocks={question.material} />}
       {question.statements && <Statements statements={question.statements} />}
+      {question.tail && <Material blocks={question.tail} />}
       <Choices question={question} choice={choice} answered={answered} onChoose={setChoice} />
+      {question.after && <Material blocks={question.after} />}
 
       <div ref={result} role="status">
         {answered && <ResultBand question={question} choice={choice} />}

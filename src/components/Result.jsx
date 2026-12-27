@@ -3,6 +3,7 @@ import { LAW_NOTE } from '../core/cite.js';
 import { LETTERS, answerText, isCorrect, isVoid, statementMarks } from '../core/grade.js';
 import { findSubject } from '../core/subjects.js';
 import { useApp } from '../state.jsx';
+import { Blocks, RichText } from './Blocks.jsx';
 import { PaidLink } from './PaidDialog.jsx';
 import { LockIcon } from './icons.jsx';
 
@@ -66,17 +67,26 @@ export function TagCard({ question }) {
   );
 }
 
-// 肢ア〜エ。問題文と、肢ごとの解説の両方で使う。marks（statementMarks）があれば、記号の横に○×を付ける
+// 肢ア〜エ。問題文と、肢ごとの解説の両方で使う。marks（statementMarks）があれば、記号の横に○×を付ける。
+// 1つの肢は、文（文字列）か、表の入ったもの（Blocks.jsx の一覧）
 export function Statements({ statements, marks }) {
   return (
     <ol className={marks ? 'statements marked' : 'statements'}>
-      {statements.map((text, index) => (
+      {statements.map((content, index) => (
         <li key={LETTERS[index]}>
           <span className="letter">
             {LETTERS[index]}
             {marks && <b className={marks[index] ? 'correct' : 'wrong'}>{marks[index] ? '○' : '×'}</b>}
           </span>
-          <span className="lines">{text}</span>
+          {typeof content === 'string' ? (
+            <span className="lines">
+              <RichText text={content} />
+            </span>
+          ) : (
+            <div>
+              <Blocks blocks={content} />
+            </div>
+          )}
         </li>
       ))}
     </ol>

@@ -1,13 +1,19 @@
 // questions・tags・explanations は id で、exams（回の名前と出典）は年度と回でつなぐ。
-// topicLists（topics.json）は、分野ごとの論点の並び。
+// topicLists（topics.json）は、分野ごとの論点の並び。cases は、いくつかの問題に共通の資料（財務会計論の総合問題）。
 
 const SESSION_NAMES = { 1: '第Ⅰ回', 2: '第Ⅱ回' };
 
 export const examKey = ({ year, session }) => `${year}/${session}`;
 
-export function joinData({ exams, questions, tags, explanations, topicLists = [] }) {
-  const tagById = new Map(tags.map((tag) => [tag.id, tag]));
-  const explanationById = new Map(explanations.map((item) => [item.id, item]));
+const indexById = (items) => new Map(items.map((item) => [item.id, item]));
+
+export function joinData({ exams, questions, tags, explanations, topicLists = [], cases = [] }) {
+  const tagById = indexById(tags);
+  const explanationById = indexById(explanations);
+  const caseById = indexById(cases);
+
+  // 問題に共通の資料を、外から内の順に。資料の中の小さい見出し（問題29〜31だけの資料）は、外の資料の id を case に持つ
+  const casesOf = ({ case: id }) => (id ? [...casesOf(caseById.get(id)), caseById.get(id)] : []);
 
   // 画面に出る順＝exams.json に書いた順（新しい回を上に書く）
   const examList = exams.map((exam) => {
@@ -20,20 +26,21 @@ export function joinData({ exams, questions, tags, explanations, topicLists = []
     .map((question) => ({
       ...question,
       exam: examList[examOrder.get(examKey(question))],
+      cases: casesOf(question),
       tag: tagById.get(question.id) ?? null,
       explanation: explanationById.get(question.id) ?? null,
     }))
     .sort((a, b) => examOrder.get(a.exam.key) - examOrder.get(b.exam.key) || a.no - b.no);
 
-  return { exams: examList, questions: joined, byId: new Map(joined.map((q) => [q.id, q])), topicLists };
+  return { exams: examList, questions: joined, byId: indexById(joined), topicLists };
 }
-
-// 分野の付いた問題があるか（公開版では、問題に分野を付けていない）
-export const hasTags = (data) => data.questions.some((q) => q.tag);
 
 // ---- 解答画面で順に解く「問題の並び」 ----
 
 export const questionsOfSubject = (data, subjectId) => data.questions.filter((q) => q.subject === subjectId);
+
+// その科目に、分野の付いた問題があるか（合言葉を入れていない公開版では、どの科目にも付いていない）
+export const hasTags = (data, subjectId) => questionsOfSubject(data, subjectId).some((q) => q.tag);
 
 export const questionsOfExam = (data, subjectId, key) =>
   questionsOfSubject(data, subjectId).filter((q) => q.exam.key === key);

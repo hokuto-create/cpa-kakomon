@@ -45,6 +45,13 @@ test('いまのデータは点検に通る', () => {
   assert.deepEqual(checkData(readData(join(root, 'data/extra'))), []);
 });
 
+test('いまのデータには、4科目の問題と共通の資料が入っている', () => {
+  const { questions, cases } = readData(join(root, 'data/extra'));
+  const count = (id) => questions.filter((q) => q.subject === id).length;
+  assert.deepEqual(['law', 'mgmt', 'audit', 'fin'].map(count), [532, 448, 528, 774]);
+  assert.ok(cases.length > 0 && cases.every((item) => item.subject === 'fin'));
+});
+
 test('正しいデータにはまちがいを出さない', () => {
   assert.deepEqual(errorsAfter(() => {}), []);
   assert.deepEqual(errorsAfter((d) => (d.questions[0].answer = [1, 2])), []);
@@ -65,6 +72,7 @@ const mistakes = [
   ['知らない科目', (d) => (d.questions[0].subject = 'math'), /知らない科目/],
   ['選択肢が足りない', (d) => (d.questions[0].choices = ['1つ']), /選択肢/],
   ['問題文が空', (d) => (d.questions[0].text = ' '), /問題文/],
+  ['id と科目が合わない', (d) => (d.questions[0].subject = 'audit'), /id の頭が、科目（audit）と違う/],
   ['問題のファイルに分野が混ざっている', (d) => (d.questions[0].field = '設立'), /知らない項目 field/],
   ['知らない分野', (d) => (d.tags[0].field = '設立総論'), /subjects.js にない分野/],
   ['論点がない', (d) => (d.tags[0].topics = []), /論点/],
@@ -87,6 +95,85 @@ const mistakes = [
 for (const [name, change, message] of mistakes) {
   test(`まちがいを見つける：${name}`, () => {
     const errors = errorsAfter(change);
+    assert.ok(errors.some((error) => message.test(error)), `見つからない：${JSON.stringify(errors)}`);
+  });
+}
+
+// ---- 資料・表・選択肢の形 ----
+
+const table = (change = {}) => ({ rows: [['', '金額'], ['売上', '10']], al: 'lr', head: 1, line: 'all', ...change });
+
+// 資料の全部の種類が入った問題と、共通の資料
+function withMaterial() {
+  const data = valid();
+  const exam = { year: '令和99年', session: 2, subject: 'law' };
+  data.cases = [
+    { id: 'law-2099-2-c02', ...exam, from: 2, to: 4, text: '総合問題', material: [{ p: '資料' }] },
+    { id: 'law-2099-2-c03', ...exam, from: 3, to: 4, text: '小さい見出し', material: [{ p: '資料' }], case: 'law-2099-2-c02' },
+  ];
+  data.questions[0].material = [
+    { p: '1．<u>下線</u>と <frac>1|2</frac>', in: 1, hang: 2, end: '（単位：円）' },
+    { box: [{ p: '枠の中' }, { row: [{ p: '左' }, table()] }], in: 1 },
+    { list: ['A <box>ア</box>', 'B'] },
+    table({ line: undefined, h: ['11', '01', '11'], v: ['101', '111'], cap: [['表の題'], ['題', '（単位：円）'], ['左', '', '右']] }),
+    { rows: [[{ t: '項目', rs: 2 }, { t: '金額', cs: 2, a: 'c' }], ['当期', '前期']], al: 'lrr' },
+  ];
+  data.questions[0].statements = ['文章の肢', [{ p: '仕訳の肢' }, table()]];
+  data.questions.push(
+    { ...exam, id: 'law-2099-2-02', no: 2, text: '問', choices: [['1', ''], ['2', '3']], head: [[{ t: '組合せ', cs: 2 }], ['甲', '乙']], answer: [1], case: 'law-2099-2-c02' },
+    { ...exam, id: 'law-2099-2-03', no: 3, text: '問', tail: [{ p: '肢のあと' }], choices: ['10円', '20円'], after: [{ p: '注' }], answer: [1], case: 'law-2099-2-c03' },
+    { ...exam, id: 'law-2099-2-04', no: 4, text: '問', choices: ['10円', '20円'], answer: [1], case: 'law-2099-2-c03' },
+  );
+  return data;
+}
+
+test('資料・表・欄に分かれた選択肢・共通の資料の、正しい形にはまちがいを出さない', () => {
+  assert.deepEqual(checkData(withMaterial(), '名前'), []);
+});
+
+const setTable = (change) => (d) => (d.questions[0].material = [table(change)]);
+const setBlock = (block) => (d) => (d.questions[0].material = [block]);
+const wrongShapes = [
+  ['知らない種類の資料', setBlock({ text: '段落' }), /p・box・row・list・rows のどれか/],
+  ['資料の知らない項目', setBlock({ p: '段落', indent: 1 }), /知らない項目 indent/],
+  ['空の段落', setBlock({ p: ' ' }), /段落が空/],
+  ['空の枠', setBlock({ box: [] }), /中身がない/],
+  ['枠の中の空の段落', setBlock({ box: [{ p: '' }] }), /段落が空/],
+  ['語群に空のもの', setBlock({ list: ['A', ''] }), /語群に空のもの/],
+  ['字下げが数でない', setBlock({ p: '段落', in: '1' }), /in（字下げ）/],
+  ['知らない印', setBlock({ p: 'ア<b>イ</b>' }), /印（<u> など）のまちがい/],
+  ['閉じていない印', setBlock({ p: 'ア<u>イ' }), /印（<u> など）のまちがい/],
+  ['分母のない分数', setBlock({ p: '<frac>1</frac>' }), /<frac>分子\|分母<\/frac>/],
+  ['ますの足りない表', setTable({ rows: [['', '金額'], ['売上']] }), /ますの数が、列の数（2）と合わない/],
+  ['ますの多い表', setTable({ rows: [['', '金額'], ['売上', '10', '20']] }), /ますの数が、列の数（2）と合わない/],
+  ['ますの知らない項目', setTable({ rows: [['', '金額'], ['売上', { t: '10', col: 2 }]] }), /ますは文字列か/],
+  ['ますが数', setTable({ rows: [['', '金額'], ['売上', 10]] }), /ますは文字列か/],
+  ['揃えの書きまちがい', setTable({ al: 'lx' }), /l・c・r/],
+  ['見出しだけの表', setTable({ head: 2 }), /head は、見出しの行の数/],
+  ['見出しから中身にまたがるます', setTable({ rows: [[{ t: '', rs: 2 }, '金額'], ['10']] }), /中身の行にまたがっている/],
+  ['横の罫線の数が違う', setTable({ line: undefined, h: ['11', '11'] }), /h（横の罫線）/],
+  ['縦の罫線の数が違う', setTable({ line: undefined, v: ['11', '11'] }), /v（縦の罫線）/],
+  ['罫線を2通りで書く', setTable({ h: ['11', '11', '11'] }), /line は 'all' だけ/],
+  ['表の題の書きまちがい', setTable({ cap: ['題'] }), /cap（題）/],
+  ['肢のあとの資料が空', (d) => (d.questions[2].tail = []), /law-2099-2-03 tail（資料）：中身がない/],
+  ['空の肢', (d) => (d.questions[0].statements[0] = ''), /肢が空/],
+  ['肢の中の表のまちがい', (d) => (d.questions[0].statements[1] = [table({ al: 'l' })]), /statements（肢）：ますの数/],
+  ['選択肢の欄の数が違う', (d) => (d.questions[1].choices[1] = ['2']), /欄の数がそろっていない/],
+  ['選択肢が全部空', (d) => (d.questions[1].choices[0] = ['', '']), /空のものがある/],
+  ['選択肢の見出しの列の数が違う', (d) => (d.questions[1].head = [['甲']]), /ますの数が、列の数（2）と合わない/],
+  ['欄に分かれていない選択肢の見出し', (d) => (d.questions[2].head = [['甲']]), /head（選択肢の見出し）/],
+  ['問題に共通の資料の id がない', (d) => delete d.questions[3].case, /law-2099-2-04：case.*law-2099-2-c03 と書く/],
+  ['外の資料の id を書いた問題', (d) => (d.questions[3].case = 'law-2099-2-c02'), /law-2099-2-c03 と書く/],
+  ['中の資料に外の資料の id がない', (d) => delete d.cases[1].case, /共通の資料 law-2099-2-c03：case.*law-2099-2-c02 と書く/],
+  ['共通の資料がない問題に id', (d) => (d.questions[0].case = 'law-2099-2-c02'), /law-2099-2-01：case.*書かない/],
+  ['共通の資料の番号がない', (d) => delete d.cases[0].to, /from と to/],
+  ['共通の資料の中身がない', (d) => (d.cases[0].material = []), /共通の資料 law-2099-2-c02 material（資料）：中身がない/],
+];
+for (const [name, change, message] of wrongShapes) {
+  test(`まちがいを見つける：${name}`, () => {
+    const data = withMaterial();
+    change(data);
+    const errors = checkData(data, '名前');
     assert.ok(errors.some((error) => message.test(error)), `見つからない：${JSON.stringify(errors)}`);
   });
 }

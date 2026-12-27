@@ -25,15 +25,21 @@ export function YearScreen({ subject }) {
     <section key={year}>
       <h2 className="group">{year}</h2>
       {list.map(({ exam, questions }) => (
-        <ExamCard key={exam.key} exam={exam} questions={questions} openAtFirst={exam.key === firstOpen} />
+        <ExamCard
+          key={exam.key}
+          subject={subject}
+          exam={exam}
+          questions={questions}
+          openAtFirst={exam.key === firstOpen}
+        />
       ))}
     </section>
   ));
 }
 
-function ExamCard({ exam, questions, openAtFirst }) {
+function ExamCard({ subject, exam, questions, openAtFirst }) {
   const { latest } = useApp();
-  const [open, toggle] = useFold(`exam:${exam.key}`, openAtFirst);
+  const [open, toggle] = useFold(`exam:${subject.id}/${exam.key}`, openAtFirst);
   const { total, solved, correct } = summarize(questions, latest);
   const next = questions.find((question) => statusOf(question, latest) === 'new');
 
