@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { canReadExplanation, canSeeAnalysis, canUseField } from '../src/core/access.js';
 import { fullCitation, shortCitation } from '../src/core/cite.js';
 import { fieldsOf, hasTags, joinData, yearsOf } from '../src/core/data.js';
-import { answerText, isCorrect, statementMarks } from '../src/core/grade.js';
+import { answerText, choiceLayout, isCorrect, statementMarks } from '../src/core/grade.js';
+import { parseMarkup, placeCells, plainText, widthOf } from '../src/core/markup.js';
 import { createRecordStore } from '../src/core/records.js';
 import { analyze, latestOf, statusOf, summarize, wrongQuestions } from '../src/core/stats.js';
-import { findSubject } from '../src/core/subjects.js';
+import { findSubject, subjectOf } from '../src/core/subjects.js';
 
 const law = findSubject('law');
 const PAIRS = ['アイ', 'アウ', 'アエ', 'イウ', 'イエ', 'ウエ'];
@@ -51,15 +52,80 @@ test('正誤：ふつう・複数正解・正解なし', () => {
 test('正解の見せ方：短い選択肢は中身も添える', () => {
   assert.equal(answerText({ answer: [2], choices: PAIRS }), '2（アウ）');
   assert.equal(answerText({ answer: [2, 5], choices: PAIRS }), '2（アウ）または 5（イエ）');
+  assert.equal(answerText({ answer: [1], choices: ['1,756,339千円', '20千円'] }), '1（1,756,339千円）');
   assert.equal(answerText({ answer: [1], choices: ['とても長い選択肢の文章', '別の文章'] }), '1');
+  assert.equal(answerText({ answer: [1], choices: [['正', '誤'], ['誤', '正']], head: [['ア', 'イ']] }), '1');
+});
+
+test('選択肢の並べ方：長さと、欄に分かれているかで決める', () => {
+  assert.equal(choiceLayout({ choices: PAIRS }), 'short');
+  assert.equal(choiceLayout({ choices: ['5個', '1,234,567千円'] }), 'middle');
+  assert.equal(choiceLayout({ choices: ['アイ', 'とても長い選択肢の文章'] }), 'long');
+  assert.equal(choiceLayout({ choices: [['正', '誤'], ['誤', '正']], head: [['ア', 'イ']] }), 'columns');
+  assert.equal(choiceLayout({ choices: [['ア　120円', 'イ　80円'], ['ア　100円', 'イ　60円']] }), 'items');
 });
 
 test('肢ごとの○×：正解の組合せに入っている肢が○。1つに決まらなければ出さない', () => {
+  const text = '正しいものの組合せとして最も適切な番号を一つ選びなさい。';
   const statements = ['い', 'ろ', 'は', 'に'];
-  assert.deepEqual(statementMarks({ statements, choices: PAIRS, answer: [2] }), [true, false, true, false]);
-  assert.equal(statementMarks({ statements, choices: PAIRS, answer: [2, 5] }), null);
-  assert.equal(statementMarks({ statements, choices: PAIRS, answer: [] }), null);
-  assert.equal(statementMarks({ statements, choices: ['1つ', '2つ'], answer: [1] }), null);
+  assert.deepEqual(statementMarks({ text, statements, choices: PAIRS, answer: [2] }), [true, false, true, false]);
+  assert.equal(statementMarks({ text, statements, choices: PAIRS, answer: [2, 5] }), null);
+  assert.equal(statementMarks({ text, statements, choices: PAIRS, answer: [] }), null);
+  assert.equal(statementMarks({ text, statements, choices: ['1つ', '2つ'], answer: [1] }), null);
+  assert.equal(statementMarks({ text, statements, choices: [['ア', 'イ'], ['イ', 'ウ']], answer: [1] }), null);
+});
+
+test('肢ごとの○×：誤っているものを選ぶ問題では、正解の組合せに入っている肢が×', () => {
+  const statements = ['い', 'ろ', 'は', 'に'];
+  const marks = (text) => statementMarks({ text, statements, choices: PAIRS, answer: [2] });
+  const wrong = [false, true, false, true];
+  assert.deepEqual(marks('次の記述のうち，誤っているものが二つある。その記号の組合せを選びなさい。'), wrong);
+  assert.deepEqual(marks('次の記述のうち，正しくないものが二つある。'), wrong);
+  assert.deepEqual(marks('次の記述のうち，誤っていると考えられるものが二つある。'), wrong);
+  assert.deepEqual(marks('次の記述のうち，正しいものが二つある。'), [true, false, true, false]);
+});
+
+test('問題の id から科目を求める', () => {
+  assert.equal(subjectOf('fin-2026-2-01').name, '財務会計論');
+  assert.equal(subjectOf('math-2026-2-01'), undefined);
+});
+
+// ---- 文の中の印と、表 ----
+
+test('文の中の印：下線・上付き・空欄・分数を分ける', () => {
+  assert.deepEqual(parseMarkup('ア<u>イ</u>ウ<frac>1|2</frac>'), [
+    { text: 'ア' },
+    { tag: 'u', text: 'イ' },
+    { text: 'ウ' },
+    { tag: 'frac', text: '1|2' },
+  ]);
+  assert.deepEqual(parseMarkup('印なし'), [{ text: '印なし' }]);
+  assert.deepEqual(parseMarkup('<box></box>'), [{ tag: 'box', text: '' }]);
+  assert.equal(plainText('10<sup>3</sup>㎡の<u>土地</u>'), '103㎡の土地');
+});
+
+test('文の幅：半角は0.6、改行があれば長い行', () => {
+  assert.equal(widthOf('アイウ'), 3);
+  assert.equal(widthOf('1,000円'), 4);
+  assert.equal(widthOf('ア\nアイ'), 2);
+});
+
+test('表：またがるますを飛ばして置き、数が合わなければ null', () => {
+  const rows = [
+    [{ t: '項目', rs: 2 }, { t: '金額', cs: 2, a: 'c' }],
+    ['当期', '前期'],
+    ['売上', '10', '20'],
+  ];
+  const placed = placeCells(rows, 3);
+  assert.deepEqual(placed.map((line) => line.map(({ text, column }) => [text, column])), [
+    [['項目', 0], ['金額', 1]],
+    [['当期', 1], ['前期', 2]],
+    [['売上', 0], ['10', 1], ['20', 2]],
+  ]);
+  assert.deepEqual(placed[0][1], { text: '金額', row: 0, column: 1, cs: 2, rs: 1, align: 'c' });
+  assert.equal(placeCells(rows, 4), null);
+  assert.equal(placeCells([['1', '2'], ['3']], 2), null);
+  assert.equal(placeCells([['1', { t: '2', rs: 2 }]], 2), null);
 });
 
 test('結合：exams.json の順・問題番号の順に並び、タグと解説は id でつながる', () => {
@@ -68,6 +134,18 @@ test('結合：exams.json の順・問題番号の順に並び、タグと解説
   assert.equal(data.byId.get('a').explanation.text, '説明');
   assert.equal(data.byId.get('b').explanation, null);
   assert.equal(data.byId.get('e').tag, null);
+});
+
+test('結合：共通の資料は、外から内の順に問題に付く', () => {
+  const exam = { year: '令和99年', session: 1 };
+  const { byId } = joinData({
+    exams: [exam],
+    questions: [question('a', '令和99年', 1, 1, [1]), { ...question('b', '令和99年', 1, 2, [1]), case: 'c1' }, { ...question('c', '令和99年', 1, 3, [1]), case: 'c2' }],
+    cases: [{ id: 'c1', ...exam, from: 2, to: 3 }, { id: 'c2', ...exam, from: 3, to: 3, case: 'c1' }],
+    tags: [],
+    explanations: [],
+  });
+  assert.deepEqual(['a', 'b', 'c'].map((id) => ids(byId.get(id).cases)), [[], ['c1'], ['c1', 'c2']]);
 });
 
 test('年度別：年度ごとに回がまとまる', () => {
@@ -107,8 +185,9 @@ test('分野別：論点は一覧の順に並び、一覧にない論点は後�
 });
 
 test('分野の付いた問題があるかを見分ける', () => {
-  assert.equal(hasTags(data), true);
-  assert.equal(hasTags(joinData({ exams: data.exams, questions: data.questions, tags: [], explanations: [] })), false);
+  assert.equal(hasTags(data, 'law'), true);
+  assert.equal(hasTags(data, 'audit'), false); // 分野を付けていない科目
+  assert.equal(hasTags(joinData({ exams: data.exams, questions: data.questions, tags: [], explanations: [] }), 'law'), false);
 });
 
 test('集計：同じ問題は最後の解答で数える', () => {

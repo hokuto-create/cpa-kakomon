@@ -1,6 +1,6 @@
-// 本試験の問題と正解（企業法）を、審査会のページから取り込む。1回分ずつ。
+// 本試験の問題と正解を、審査会のページから取り込む。1回分ずつ。企業法だけ（ほかの3科目は、表や資料が多いので読めない）。
 //   node scripts/import-exam.mjs （「試験問題及び答案用紙について」の URL） （「合格発表等について」の URL）
-// 問題は data/exam/questions.json に、出典は data/exam/exams.json に入る（同じ回があれば入れ替える）。
+// 問題は data/exam/law.json に、出典は data/exam/exams.json に入る（同じ回があれば入れ替える）。
 // 要るもの：curl と pdftotext（Ubuntu なら poppler-utils と、日本語の対応表の poppler-data）。
 // 平成25年第Ⅰ回から令和8年第Ⅱ回までの冊子の形を読める：1ページに1問・肢ア〜エ・選択肢は「アイ」のような組合せが5つか6つ。
 // この形と違うところ、問題と正解の数が合わないところ、配点の合計が100点にならないところがあれば、何も書かずに止まる。
@@ -10,6 +10,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formatJson } from './format.mjs';
 
 const PAIRS = ['アイ', 'アウ', 'アエ', 'イウ', 'イエ', 'ウエ'];
 const EXAM_DIR = resolve(import.meta.dirname, '../data/exam');
@@ -174,15 +175,11 @@ export const bodyWords = ({ width, words }) =>
   Math.round(width) === 595 ? words.filter(({ x, y }) => x > 72 && x < 535 && y > 36 && y < 768) : words;
 
 const readJson = (name) => JSON.parse(readFileSync(join(EXAM_DIR, name), 'utf8'));
+const writeJson = (name, value) => writeFileSync(join(EXAM_DIR, name), `${formatJson(value)}\n`);
 
-// 新しい回を上にして書く。選択肢と正解は1行にまとめる
-function writeJson(name, items) {
-  items.sort((a, b) => westernYear(b.year) - westernYear(a.year) || b.session - a.session || a.no - b.no);
-  const json = JSON.stringify(items, null, 2).replace(/"(choices|answer)": \[[^\]]*\]/g, (list) =>
-    list.replace(/\s*\n\s*/g, ' ').replace('[ ', '[').replace(' ]', ']'),
-  );
-  writeFileSync(join(EXAM_DIR, name), `${json}\n`);
-}
+// 新しい回を上に、問題は番号の順に
+const newestFirst = (items) =>
+  items.toSorted((a, b) => westernYear(b.year) - westernYear(a.year) || b.session - a.session || a.no - b.no);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = mkdtempSync(join(tmpdir(), 'exam-'));
@@ -199,7 +196,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       : parseAnswerPage(download(answered.file), sitting);
     if (parsed.length !== answers.length) throw new Error(`${sitting}：問題が ${parsed.length}、正解が ${answers.length} で、数が合わない`);
 
-    const old = readJson('questions.json');
+    const old = readJson('law.json').questions;
     const questions = parsed.map(({ no, ...question }, index) => {
       const id = `law-${westernYear(year)}-${session}-${String(no).padStart(2, '0')}`;
       const note = old.find((item) => item.id === id)?.note; // 手で書いた注意は、取り込み直しても残す
@@ -215,8 +212,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const others = (item) => item.year !== year || item.session !== session;
     const accessed = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 2026-12-25 の形
     const exam = { year, session, ...(name && { name }), sources: [asked.source, answered.source], accessed };
-    writeJson('questions.json', [...old.filter(others), ...questions]);
-    writeJson('exams.json', [...readJson('exams.json').filter(others), exam]);
+    writeJson('law.json', { questions: newestFirst([...old.filter(others), ...questions]) });
+    writeJson('exams.json', newestFirst([...readJson('exams.json').filter(others), exam]));
     console.log(`${sitting}：${questions.length}問を取り込んだ（正解 ${answers.map(([n]) => n ?? 'なし').join(' ')}）`);
   } catch (error) {
     console.error(`取り込みをやめた：${error.message}`);

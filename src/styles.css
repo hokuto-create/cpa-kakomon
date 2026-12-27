@@ -26,6 +26,9 @@
   --ng-b: #e2b5ae;
   --bar: #3d5188;
   --track: #e3e6ee;
+  --rule: #7b8194; /* 表の罫線 */
+  --step: 1em; /* 資料の字下げ1字分 */
+  --surface: var(--paper); /* 表の下の地の色 */
   --serif: "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
   --mark: "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; /* ○と×が同じ大きさに見える和文の字 */
@@ -140,6 +143,25 @@ button {
   line-height: 1.35;
   letter-spacing: 0.08em;
 }
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 12px;
+  border: 1px solid rgba(220, 192, 138, 0.55);
+  border-radius: 12px;
+}
+.subjects button {
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.subjects button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--gold-l);
+}
 .pill {
   display: flex;
   align-items: center;
@@ -210,7 +232,8 @@ button {
   gap: 10px;
   min-height: 54px;
 }
-.bar h1 {
+.bar h1,
+.bar h2 {
   font-family: var(--serif);
   font-size: 17px;
   line-height: 1.35;
@@ -622,7 +645,7 @@ section + section > .group {
 }
 .statements li {
   display: grid;
-  grid-template-columns: 1.6em 1fr;
+  grid-template-columns: 1.6em minmax(0, 1fr);
   gap: 8px;
   padding: 10px 0;
   border-top: 1px solid var(--line2);
@@ -637,9 +660,210 @@ section + section > .group {
   line-height: 2.04; /* 17px × 1.8 の行と高さをそろえる */
   color: var(--gold-d);
 }
+
+/* 資料（表・段落・枠・語群）。--in は字下げの字数で、狭い画面では縮める */
+.material {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.75;
+}
+.para,
+.framed,
+.side-by-side,
+.words {
+  margin-left: min(var(--in) * var(--step), 25%);
+}
+.para {
+  white-space: pre-line;
+}
+.para:has(> .end) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1em;
+  text-indent: 0 !important;
+}
+.end {
+  margin-left: auto;
+}
+.framed {
+  margin-block: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink2);
+}
+.side-by-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+}
+.side-by-side > * {
+  min-width: 0;
+}
+.words {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--width)), 1fr));
+  gap: 2px 12px;
+  margin-block: 8px;
+  list-style: none;
+}
+.marked-line {
+  padding-left: 1em;
+  text-indent: -1em;
+}
+.unbroken {
+  white-space: nowrap;
+}
+/* 四角で囲んだ空欄 */
+.blank {
+  display: inline-block;
+  min-width: 2em;
+  min-height: 1.45em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  line-height: 1.4;
+  text-align: center;
+  text-indent: 0;
+  vertical-align: baseline;
+}
+.blank:empty {
+  min-width: 4em;
+  vertical-align: middle;
+}
+.frac {
+  display: inline-block;
+  line-height: 1.25;
+  text-align: center;
+  text-indent: 0;
+  vertical-align: middle;
+}
+.frac > span:not(.sr-only) {
+  display: block;
+  padding: 0 0.2em;
+}
+.frac > span:last-child {
+  border-top: 1px solid currentColor;
+}
+sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+/* 表。幅が足りないときは、まず左の字下げを詰め、それでも足りなければ横に送る */
+.table {
+  display: flex;
+  margin-block: 8px;
+  text-indent: 0;
+}
+.table::before {
+  content: "";
+  flex: 0 1000 calc(var(--in) * var(--step));
+}
+/* 続きがある側の端に影を出す（端まで送ると、紙の色のおおいがかかって消える） */
+.scroll {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 28px 100% no-repeat local,
+    linear-gradient(to right, rgba(29, 41, 67, 0.28), transparent) left / 9px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(29, 41, 67, 0.28), transparent) right / 9px 100% no-repeat scroll;
+}
+.table table {
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.table th,
+.table td {
+  padding: 2px 7px;
+  font-weight: 400;
+  white-space: pre-line;
+}
+.grid th,
+.grid td {
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+}
+.table .keep {
+  white-space: pre;
+}
+.table .label {
+  min-width: 7.2em; /* 中身は6字分くらい */
+}
+.table th {
+  text-wrap: balance; /* 最後の1字だけが次の行に落ちないように */
+}
+.table .prose {
+  min-width: 12em;
+}
+.table .t {
+  border-top: 1px solid var(--rule);
+}
+.table .r {
+  border-right: 1px solid var(--rule);
+}
+.table .b {
+  border-bottom: 1px solid var(--rule);
+}
+.table .l {
+  border-left: 1px solid var(--rule);
+}
+.caption {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  padding: 1px 2px;
+}
+.caption :first-child {
+  text-align: left;
+}
+.caption :last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 共通の資料。問題に重ねて、画面いっぱいに出す */
+.case-button {
+  margin-top: 10px;
+}
+.main > .case-button {
+  margin-bottom: 0;
+}
+.case-button .icon {
+  width: 18px;
+  height: 18px;
+}
+.sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: var(--paper);
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0 max(28px, env(safe-area-inset-bottom));
+}
+html:has(.sheet[open]) {
+  overflow: hidden; /* 後ろの問題が動かないように */
+}
+
 /* 肢ごとの解説。記号の横に○×を付け、字は問題文より少し小さくする */
 .marked li {
-  grid-template-columns: 2.6em 1fr;
+  grid-template-columns: 2.6em minmax(0, 1fr);
   font-size: 16px;
 }
 .marked .letter {
@@ -686,6 +910,50 @@ section + section > .group {
   justify-content: center;
   padding: 8px 4px; /* 幅320pxでも、番号・字・印が1行に入るように */
   font-size: 17px;
+}
+.choices.items .choice-text,
+.choices.columns .choice-text {
+  word-break: keep-all; /* 「（不利差異）」は、かっこの前で折り返す */
+  overflow-wrap: anywhere;
+}
+/* 中くらいの長さ。1つの幅（字の数＋番号と印）が入るだけ並べ、多くても3列 */
+.choices.middle {
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--width) + 4em, 30%), 1fr));
+}
+.choices.middle label {
+  align-items: center;
+  gap: 0.5em;
+  padding: 8px 0.6em;
+}
+/* 記号の付いたものが、いくつかずつ組になっている */
+.choice-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1.2em;
+}
+.choice-items .choice-text {
+  min-width: min(100%, var(--width));
+}
+/* 見出しの付いた欄に分かれている */
+.choices.columns label,
+.choice-head {
+  display: grid;
+  grid-template-columns: 1em var(--columns) 1.1em;
+  align-items: center;
+  gap: 0 0.5em;
+  padding: 8px 0.7em;
+  text-align: center;
+}
+.choice-head {
+  align-items: end;
+  padding-bottom: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2);
+  white-space: pre-line;
+}
+.choice-head + .choice-head {
+  margin-top: -4px;
 }
 .choice-no {
   font-variant-numeric: tabular-nums;
@@ -848,9 +1116,38 @@ section + section > .group {
   padding: 22px 20px 12px;
 }
 
+@media (max-width: 480px) {
+  :root {
+    --step: 0.5em;
+  }
+  .table table {
+    font-size: 13px;
+  }
+  .table th,
+  .table td {
+    padding-inline: 5px;
+  }
+  .choices.columns {
+    font-size: 14px;
+  }
+  .choices.columns label,
+  .choice-head {
+    column-gap: 0.35em;
+  }
+  .choice-head {
+    font-size: 13px;
+  }
+}
+
 @media (min-width: 700px) {
   body {
     font-size: 17px;
+  }
+  .material {
+    font-size: 17px;
+  }
+  .table table {
+    font-size: 15px;
   }
   .question-text,
   .statements li {

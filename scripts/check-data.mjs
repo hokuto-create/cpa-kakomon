@@ -8,32 +8,41 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITOR_NAME } from '../src/config.js';
 import { examKey } from '../src/core/data.js';
-import { findSubject } from '../src/core/subjects.js';
+import { findSubject, subjectOf, SUBJECTS } from '../src/core/subjects.js';
+import { blockErrors, choiceErrors, isText, isTextList, statementErrors } from './check-material.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const FILES = ['questions.json', 'tags.json', 'topics.json', 'explanations.json', 'exams.json'];
+// data/ に置けるファイル。本試験の問題は科目ごと（law.json など）、足すデータは残りの5つ
+const FILES = [
+  ...SUBJECTS.map(({ id }) => `${id}.json`),
+  'exams.json',
+  'questions.json',
+  'tags.json',
+  'topics.json',
+  'explanations.json',
+];
 
 // 公開リポジトリでは空にしておくファイル
 const PRIVATE = { 'tags.json': '分野タグ', 'topics.json': '論点の一覧', 'explanations.json': '解説' };
 // 上の3つを暗号にしたもの（scripts/lock.mjs が作る）。これは公開してよい
 const LOCKED = 'data/locked.json';
 
+const BLOCKS = ['material', 'tail', 'after']; // 問題の中の資料：問題文のあと・肢のあと・選択肢のあと
 const KEYS = {
-  question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'answer', 'note'],
+  question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'head', ...BLOCKS, 'answer', 'note', 'case'],
+  case: ['id', 'year', 'session', 'subject', 'from', 'to', 'text', 'material', 'case'],
   tag: ['id', 'field', 'topics'],
   topicList: ['subject', 'field', 'topics'],
   explanation: ['id', 'text', 'statements'],
   exam: ['year', 'session', 'name', 'sources', 'accessed'],
 };
 
-const isText = (value) => typeof value === 'string' && value.trim() !== '';
-const isTextList = (value) => Array.isArray(value) && value.length > 0 && value.every(isText);
-
-// 5つのデータの中身を点検して、見つけたまちがいの一覧を返す
-export function checkData({ questions, tags, topicLists, explanations, exams }, editorName = EDITOR_NAME) {
+// データの中身を点検して、見つけたまちがいの一覧を返す
+export function checkData({ questions, cases = [], tags, topicLists, explanations, exams }, editorName = EDITOR_NAME) {
   const errors = [];
   const lists = {
-    'questions.json': questions,
+    '問題（questions）': questions,
+    '共通の資料（cases）': cases,
     'tags.json': tags,
     'topics.json': topicLists,
     'explanations.json': explanations,
@@ -70,30 +79,59 @@ export function checkData({ questions, tags, topicLists, explanations, exams }, 
     if (!isText(editorName)) errors.push(`${where}：src/config.js の EDITOR_NAME（加工した人の名前）が空のまま`);
   }
 
+  // 問題と共通の資料の、同じところ
+  const checkItem = (kind, where, item, seen) => {
+    checkKeys(kind, where, item);
+    if (!isText(item.id)) errors.push(`${where}：id がない`);
+    checkUnique(where, item.id, seen);
+    seen.set(item.id, item);
+    if (!examByKey.has(examKey(item))) errors.push(`${where}：exams.json に「${item.year} ${item.session}」の回がない`);
+    if (!findSubject(item.subject)) errors.push(`${where}：知らない科目 ${item.subject}`);
+    else if (subjectOf(`${item.id}`)?.id !== item.subject) errors.push(`${where}：id の頭が、科目（${item.subject}）と違う`);
+    if (!isText(item.text)) errors.push(`${where}：text（問題文）がない`);
+    for (const name of BLOCKS) {
+      if (item[name] === undefined) continue;
+      for (const error of blockErrors(item[name])) errors.push(`${where} ${name}（資料）：${error}`);
+    }
+  };
+
+  // 問題 from〜to に共通の資料があれば、その id（いくつもあれば、いちばん範囲の狭いもの）を case に書く
+  const checkCase = (where, item, from, to) => {
+    const [nearest] = cases
+      .filter((other) => other !== item && other.subject === item.subject && examKey(other) === examKey(item))
+      .filter((other) => other.from <= from && to <= other.to)
+      .sort((x, y) => x.to - x.from - (y.to - y.from));
+    if (item.case === nearest?.id) return;
+    errors.push(`${where}：case（共通の資料の id）は、${nearest ? `${nearest.id} と書く` : '書かない（共通の資料がない）'}`);
+  };
+
+  // 共通の資料（総合問題）。from〜to は、その資料を使う問題番号
+  const caseById = new Map();
+  for (const item of cases) {
+    const where = `共通の資料 ${item.id}`;
+    checkItem('case', where, item, caseById);
+    const isRange = Number.isInteger(item.from) && Number.isInteger(item.to) && item.from < item.to;
+    if (!isRange) errors.push(`${where}：from と to（問題番号）がない`);
+    checkCase(where, item, item.from, item.to);
+  }
+
   // 問題
   const questionById = new Map();
   const numbers = new Set();
   for (const question of questions) {
-    const where = `questions.json ${question.id}`;
-    checkKeys('question', where, question);
-    if (!isText(question.id)) errors.push(`${where}：id がない`);
-    checkUnique(where, question.id, questionById);
-    questionById.set(question.id, question);
-
-    const exam = examByKey.get(examKey(question));
-    if (!exam) errors.push(`${where}：exams.json に「${question.year} ${question.session}」の回がない`);
-    if (!findSubject(question.subject)) errors.push(`${where}：知らない科目 ${question.subject}`);
+    const where = `問題 ${question.id}`;
+    checkItem('question', where, question, questionById);
     if (!Number.isInteger(question.no) || question.no < 1) errors.push(`${where}：no（問題番号）がない`);
     const number = `${examKey(question)}/${question.subject}/${question.no}`;
     checkUnique(`${where} 問題${question.no}`, number, numbers);
     numbers.add(number);
+    checkCase(where, question, question.no, question.no);
 
-    if (!isText(question.text)) errors.push(`${where}：text（問題文）がない`);
-    if (question.statements !== undefined && !isTextList(question.statements)) errors.push(`${where}：statements（肢）に空のものがある`);
-    if (!isTextList(question.choices) || question.choices.length < 2) {
-      errors.push(`${where}：choices（選択肢）が足りない`);
-      continue;
+    if (question.statements !== undefined) {
+      for (const error of statementErrors(question.statements)) errors.push(`${where} statements（肢）：${error}`);
     }
+    for (const error of choiceErrors(question)) errors.push(`${where}：${error}`);
+    if (!Array.isArray(question.choices)) continue;
 
     const { answer } = question;
     if (!Array.isArray(answer)) {
@@ -112,7 +150,7 @@ export function checkData({ questions, tags, topicLists, explanations, exams }, 
   // 回ごとに、問題1から番号が続いているか（入れ忘れを見つける）
   for (const [key, list] of Map.groupBy(questions, (q) => `${examKey(q)}/${q.subject}`)) {
     const last = Math.max(...list.map((q) => q.no));
-    if (last > list.length) errors.push(`questions.json ${key}：番号が抜けている（問題${last}まであるのに ${list.length}問）`);
+    if (last > list.length) errors.push(`問題 ${key}：番号が抜けている（問題${last}まであるのに ${list.length}問）`);
   }
 
   // 論点の一覧（分野ごと。書いた順に画面に出る）
@@ -216,9 +254,16 @@ export function checkPublic(root) {
 export function readData(dir) {
   const read = (folder, name) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
   const exam = join(ROOT, 'data/exam');
+  const subjects = SUBJECTS.map(({ id }) => {
+    const { questions, cases = [] } = read(exam, `${id}.json`);
+    const stray = [...questions, ...cases].find((item) => item.subject !== id);
+    if (stray) throw new Error(`data/exam/${id}.json に、ほかの科目のものがある（${stray.id}）`);
+    return { questions, cases };
+  });
   return {
     exams: [...read(exam, 'exams.json'), ...read(dir, 'exams.json')],
-    questions: [...read(exam, 'questions.json'), ...read(dir, 'questions.json')],
+    questions: [...subjects.flatMap(({ questions }) => questions), ...read(dir, 'questions.json')],
+    cases: subjects.flatMap(({ cases }) => cases),
     tags: read(dir, 'tags.json'),
     topicLists: read(dir, 'topics.json'),
     explanations: read(dir, 'explanations.json'),
@@ -233,7 +278,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const error of errors) console.error(`・${error}`);
     process.exit(1);
   }
-  const untagged = data.questions.length - data.tags.length;
   console.log(`データの点検：問題なし（問題 ${data.questions.length}・分野タグ ${data.tags.length}・解説 ${data.explanations.length}）`);
-  if (untagged > 0) console.log(`注意：分野タグのない問題が ${untagged}問。分野別には出ない`);
+  // 分野を決めた科目（subjects.js の fields がある科目）で、分野を付けていない問題
+  const tagged = new Set(data.tags.map((tag) => tag.id));
+  for (const { id, name, fields } of SUBJECTS) {
+    const untagged = data.questions.filter((question) => question.subject === id && !tagged.has(question.id));
+    if (fields.length > 0 && untagged.length > 0) console.log(`注意：${name}に、分野タグのない問題が ${untagged.length}問。分野別には出ない`);
+  }
 }

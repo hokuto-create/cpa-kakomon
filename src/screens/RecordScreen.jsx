@@ -88,7 +88,7 @@ function Stats({ total, solved, wrong, rate }) {
 
 function Analysis({ subject }) {
   const { dataset, latest, paid } = useApp();
-  if (!hasTags(dataset)) {
+  if (!hasTags(dataset, subject.id)) {
     return (
       <section className="card">
         <h2>苦手分析</h2>

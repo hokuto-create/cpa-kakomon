@@ -1,5 +1,7 @@
 import { APP_NAME } from '../config.js';
+import { SUBJECTS } from '../core/subjects.js';
 import { goBack, useRoute } from '../router.js';
+import { useApp } from '../state.jsx';
 import { Link } from './Link.jsx';
 import { CalendarIcon, ChartIcon, ChevronIcon, ListIcon } from './icons.jsx';
 
@@ -26,6 +28,7 @@ export function TabLayout({ tab, subject, children }) {
             {subject.name}
             <span className="sr-only">　{name}</span>
           </h1>
+          <SubjectSwitch current={subject} />
         </div>
       </header>
       <main className="wrap main">{children}</main>
@@ -37,6 +40,25 @@ export function TabLayout({ tab, subject, children }) {
           </Link>
         ))}
       </nav>
+    </div>
+  );
+}
+
+function SubjectSwitch({ current }) {
+  const { chooseSubject } = useApp();
+  return (
+    <div className="subjects" role="group" aria-label="科目の切り替え">
+      {SUBJECTS.map((subject) => (
+        <button
+          key={subject.id}
+          type="button"
+          aria-label={subject.name}
+          aria-pressed={subject === current}
+          onClick={() => chooseSubject(subject.id)}
+        >
+          {subject.short}
+        </button>
+      ))}
     </div>
   );
 }

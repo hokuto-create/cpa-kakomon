@@ -4,12 +4,26 @@ import { PageLayout } from '../components/Layout.jsx';
 import { ChevronIcon } from '../components/icons.jsx';
 import { EDITOR_NAME } from '../config.js';
 import { ANSWER_NOTE, fullCitation } from '../core/cite.js';
-import { hasTags } from '../core/data.js';
+import { SUBJECTS } from '../core/subjects.js';
+import { hasBuiltIn } from '../dataset.js';
 import { useApp } from '../state.jsx';
 
+// 公開したあとに審査会が知らせた訂正。取り込むときに、文をそのとおりに直してある
+const CORRECTIONS = [
+  '企業法　平成30年 第Ⅰ回 問題18の肢エ（平成29年12月11日に公表された修正）',
+  '財務会計論　平成25年 第Ⅰ回 問題3の肢オ（冊子に付いている訂正）',
+  '財務会計論　平成27年 第Ⅰ回 問題23〜26の〔資料Ⅰ〕（平成26年12月8日に公表された訂正）',
+  '財務会計論　平成31年 第Ⅱ回 問題5の〔資料〕（冊子に付いている訂正）',
+];
+
+// 分野と解説のデータがある科目
+const TAGGED = SUBJECTS.filter(({ fields }) => fields.length > 0)
+  .map(({ name }) => name)
+  .join('・');
+
 export function AboutScreen() {
-  const { dataset, unlocked, paid, switchPaid } = useApp();
-  const { exams, questions } = dataset; // exams は新しい順
+  const { dataset, paid, switchPaid } = useApp();
+  const { exams } = dataset; // 新しい順
   return (
     <PageLayout title="出典・設定" back="year">
       <section className="card">
@@ -23,8 +37,15 @@ export function AboutScreen() {
         <h2>加工した内容</h2>
         <ul>
           <li>問題冊子から文章を取り出し、改行・字の間・数字の全角と半角をそろえました。言い回しは変えていません。</li>
-          <li>平成30年 第Ⅰ回 問題18の肢エは、審査会が試験のあとに公表した修正（平成29年12月11日）のとおりに直しました。</li>
-          <li>問題文・肢（ア〜エ）・選択肢を、画面に合わせて分けました。</li>
+          <li>問題文・資料・肢（ア〜エ）・選択肢を、画面に合わせて分けました。資料の表は、冊子の表に合わせて組み直しました。</li>
+          <li>
+            次のところは、審査会が知らせた訂正のとおりに直しました。
+            <ul>
+              {CORRECTIONS.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </li>
           <li>分野・論点の分類、解説、法改正についての注意は、このアプリで付けたものです。</li>
           <li>加工した人：{EDITOR_NAME}</li>
         </ul>
@@ -34,12 +55,12 @@ export function AboutScreen() {
       <section className="card">
         <h2>いま入っている問題</h2>
         <p>
-          本試験の問題は、{exams.at(-1).fullName}から{exams[0].fullName}までの、{exams.length}回・{questions.length}問です。
+          {exams.at(-1).fullName}から{exams[0].fullName}までの本試験 {exams.length}回分の、
+          {SUBJECTS.map(({ name }) => name).join('・')}の全問です。
         </p>
       </section>
 
-      {/* 分野の入ったデータで作るアプリ版には、合言葉はいらない */}
-      {(unlocked || !hasTags(dataset)) && <Passphrase />}
+      {!hasBuiltIn && <Passphrase />}
 
       {/* 課金を入れるときは、この切り替えを外す（platform/purchase.js） */}
       <label className="card switch">
@@ -83,8 +104,8 @@ function Passphrase() {
         <p role="status">
           この端末では開いています。
           {paid
-            ? '解説・分野別・苦手分析が使えます。'
-            : '分野別が使えます。解説・苦手分析と、鍵の付いた分野は、下の「有料版の表示にする」をオンにすると使えます。'}
+            ? `${TAGGED}の解説・分野別・苦手分析が使えます。`
+            : `${TAGGED}の分野別が使えます。解説・苦手分析と、鍵の付いた分野は、下の「有料版の表示にする」をオンにすると使えます。`}
         </p>
         <button type="button" className="button sub" onClick={relock}>
           この端末で閉じる
@@ -95,7 +116,7 @@ function Passphrase() {
   return (
     <form className="card" onSubmit={submit}>
       <h2>合言葉</h2>
-      <p>準備中の解説・分野別・苦手分析は、合言葉を入れた端末でだけ、先に使えます。</p>
+      <p>準備中の解説・分野別・苦手分析は、合言葉を入れた端末でだけ、先に使えます。いまは{TAGGED}だけです。</p>
       <input
         type="text"
         name="pass"

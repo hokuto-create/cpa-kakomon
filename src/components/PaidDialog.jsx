@@ -1,4 +1,5 @@
 import { createContext, useContext, useRef } from 'react';
+import { questionsOfSubject } from '../core/data.js';
 import { useApp } from '../state.jsx';
 
 const DialogContext = createContext(null);
@@ -8,9 +9,9 @@ export const useShowPaid = () => useContext(DialogContext);
 
 export function PaidDialogProvider({ children }) {
   const dialog = useRef(null);
-  const { dataset, switchPaid } = useApp();
+  const { dataset, subjectId, switchPaid } = useApp();
   const close = () => dialog.current.close();
-  const hasExplanations = dataset.questions.some((question) => question.explanation);
+  const hasExplanations = questionsOfSubject(dataset, subjectId).some((question) => question.explanation);
 
   return (
     <DialogContext value={() => dialog.current.showModal()}>
