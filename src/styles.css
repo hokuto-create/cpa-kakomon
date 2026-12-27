@@ -887,8 +887,9 @@ html:has(.sheet[open]) {
   padding: 0;
   border: 0;
 }
+/* 短いもの。印が付いても入る幅（字の数＋番号と印）で、3列か2列に並べる */
 .choices.short {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--width) + 3.4em, 30%), 1fr));
 }
 .choices label {
   position: relative;

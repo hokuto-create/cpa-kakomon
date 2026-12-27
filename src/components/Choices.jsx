@@ -64,7 +64,7 @@ function Head({ rows, columns }) {
 // 並べる幅を決めるための、字の数（styles.css で使う）
 function sizesOf({ choices, head }, layout) {
   if (layout === 'columns') return { '--columns': columnsOf(choices, head) };
-  if (['middle', 'items'].includes(layout)) return { '--width': `${Math.max(...choices.flat().map(widthOf))}em` };
+  if (layout !== 'long') return { '--width': `${Math.max(...choices.flat().map(widthOf))}em` };
   return undefined;
 }
 

@@ -12,7 +12,7 @@ export const isCorrect = (question, choice) => isVoid(question) || question.answ
 // 選択肢の並べ方：
 //   'columns' いくつかの欄に分かれていて、欄の見出し（head）がある
 //   'items'   いくつかに分かれているが、「ア　120円」のように記号が付いていて、見出しはない
-//   'short'   「アイ」のように短い（3列）
+//   'short'   「アイ」や「12,500」のように短い（3列。狭い画面では2列）
 //   'middle'  「1,234,567千円」くらいの長さ（幅に入るだけ並べる。多くても3列）
 //   'long'    文章（1列）
 export function choiceLayout({ choices, head }) {

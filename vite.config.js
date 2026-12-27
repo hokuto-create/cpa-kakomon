@@ -11,5 +11,5 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@data': dataDir } },
   server: { fs: { allow: ['.', dataDir] } },
-  build: { chunkSizeWarningLimit: 2000 }, // 問題の文章も1つのファイルに入れるので、大きさの注意（500 kB）は出さない
+  build: { chunkSizeWarningLimit: 2000 }, // 問題は科目ごとに1つのファイルにするので、大きさの注意（500 kB）は出さない
 });
