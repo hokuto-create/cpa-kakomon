@@ -85,6 +85,12 @@ test('肢ごとの○×：誤っているものを選ぶ問題では、正解の
   assert.deepEqual(marks('次の記述のうち，正しいものが二つある。'), [true, false, true, false]);
 });
 
+test('肢ごとの○×：正しいか誤りかを聞いていない問題では出さない', () => {
+  const statements = ['い', 'ろ', 'は', 'に'];
+  const text = '次の記述を発生した順に並べ替えたとき，2番目と3番目の記述の組合せとして最も適切な番号を一つ選びなさい。';
+  assert.equal(statementMarks({ text, statements, choices: PAIRS, answer: [1] }), null);
+});
+
 test('問題の id から科目を求める', () => {
   assert.equal(subjectOf('fin-2026-2-01').name, '財務会計論');
   assert.equal(subjectOf('math-2026-2-01'), undefined);
