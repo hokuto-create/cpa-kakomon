@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { canReadExplanation, canSeeAnalysis, canUseField } from '../src/core/access.js';
 import { EXPLANATION_NOTES, fullCitation, shortCitation } from '../src/core/cite.js';
 import { fieldsOf, hasTags, joinData, partialNote, yearsOf } from '../src/core/data.js';
-import { answerText, choiceLayout, isCorrect, statementMarks } from '../src/core/grade.js';
+import { answerText, choiceLayout, isCorrect, revisedWords, statementMarks } from '../src/core/grade.js';
 import { parseMarkup, placeCells, plainText, widthOf } from '../src/core/markup.js';
 import { createRecordStore } from '../src/core/records.js';
 import { analyze, latestOf, statusOf, summarize, wrongQuestions } from '../src/core/stats.js';
@@ -47,6 +47,21 @@ test('正誤：ふつう・複数正解・正解なし', () => {
   assert.equal(isCorrect({ answer: [2, 5] }, 5), true);
   assert.equal(isCorrect({ answer: [2, 5] }, 1), false);
   for (let choice = 1; choice <= 6; choice += 1) assert.equal(isCorrect({ answer: [] }, choice), true);
+});
+
+test('改正の帯：何が改正されたかと、いまの正解がどうなるかで、見出しと文が決まる', () => {
+  assert.deepEqual(revisedWords({ by: '法改正', now: 'なし' }), {
+    title: '法改正で、正解がなくなりました',
+    text: 'いまの法令では、当てはまる選択肢がありません。',
+  });
+  assert.deepEqual(revisedWords({ by: '法改正', now: '1つでない' }), {
+    title: '法改正で、正解がなくなりました',
+    text: 'いまの法令では、正解が1つに決まりません。',
+  });
+  assert.deepEqual(revisedWords({ by: '基準の改正', now: '変わる' }), {
+    title: '基準の改正で、正解が変わりました',
+    text: 'いまの基準では、正解が別の番号になります。',
+  });
 });
 
 test('正解の見せ方：短い選択肢は中身も添える', () => {

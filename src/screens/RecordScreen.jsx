@@ -188,7 +188,15 @@ function History({ history }) {
               <Link to={path('q', question.id, 'exam')}>
                 <time dateTime={new Date(at).toISOString()}>{formatDay(at)}</time>
                 <span>
-                  {question.exam.fullName} 問題{question.no}
+                  {question.exam.fullName}{' '}
+                  <span className="nowrap">
+                    問題{question.no}
+                    {question.revised && (
+                      <i className="tag-revised" aria-label="改正あり">
+                        改
+                      </i>
+                    )}
+                  </span>
                 </span>
                 <b className={correct ? 'correct' : 'wrong'} aria-label={correct ? '正解' : '不正解'}>
                   {correct ? '○' : '×'}

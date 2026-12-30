@@ -4,7 +4,7 @@ import { CaseSheet } from '../components/CaseSheet.jsx';
 import { Choices } from '../components/Choices.jsx';
 import { PageLayout, useBack } from '../components/Layout.jsx';
 import { PaidLink } from '../components/PaidDialog.jsx';
-import { ExplanationCard, ResultBand, Statements, TagCard } from '../components/Result.jsx';
+import { ExplanationCard, ResultBand, RevisedBanner, Statements, TagCard } from '../components/Result.jsx';
 import { SaveWarning } from '../components/SaveWarning.jsx';
 import { canUseField } from '../core/access.js';
 import { ANSWER_NOTE, shortCitation } from '../core/cite.js';
@@ -130,6 +130,7 @@ function Solve({ question, list }) {
         {findSubject(question.subject).name}
         {list.params[0] !== 'exam' && `　${exam.fullName}`}　問題{question.no}
       </p>
+      <RevisedBanner question={question} />
       {shared && <CaseSheet item={shared} no={question.no} />}
       {headings.map(({ id, text, material }) => (
         <Fragment key={id}>

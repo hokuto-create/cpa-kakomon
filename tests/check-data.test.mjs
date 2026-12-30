@@ -56,6 +56,9 @@ test('正しいデータにはまちがいを出さない', () => {
   assert.deepEqual(errorsAfter(() => {}), []);
   assert.deepEqual(errorsAfter((d) => (d.questions[0].answer = [1, 2])), []);
   assert.deepEqual(errorsAfter((d) => Object.assign(d.questions[0], { answer: [], note: '理由' })), []);
+  for (const revised of [{ by: '法改正', now: 'なし' }, { by: '基準の改正', now: '変わる' }, { by: '法改正', now: '1つでない' }]) {
+    assert.deepEqual(errorsAfter((d) => (d.questions[0].revised = revised)), []);
+  }
   assert.deepEqual(errorsAfter((d) => (d.topicLists = [])), []); // 論点の一覧はなくてもよい
   assert.deepEqual(errorsAfter((d) => (d.explanations[0] = { id: 'law-2099-2-01', statements: ['い', 'ろ'] })), []); // 解説は、肢ごとだけでもよい
 });
@@ -63,6 +66,11 @@ test('正しいデータにはまちがいを出さない', () => {
 const mistakes = [
   ['正解なしなのに理由がない', (d) => (d.questions[0].answer = []), /note に理由/],
   ['正解が選択肢の外', (d) => (d.questions[0].answer = [3]), /1〜2 の番号/],
+  ['改正を文で書いた', (d) => (d.questions[0].revised = '法改正により、いまの法令ではこの正解は成り立ちません。'), /revised（改正）の by は/],
+  ['改正の by が知らないもの', (d) => (d.questions[0].revised = { by: '改正', now: 'なし' }), /revised（改正）の by は/],
+  ['改正の now が知らないもの', (d) => (d.questions[0].revised = { by: '法改正', now: '変わった' }), /revised（改正）の by は/],
+  ['改正に知らない項目', (d) => (d.questions[0].revised = { by: '法改正', now: 'なし', answer: 3 }), /revised（改正）の by は/],
+  ['正解なしの問題に改正', (d) => Object.assign(d.questions[0], { answer: [], note: '理由', revised: { by: '法改正', now: 'なし' } }), /正解なしの問題に revised/],
   ['正解が一覧でない', (d) => (d.questions[0].answer = 2), /一覧にする/],
   ['同じ番号が2つ', (d) => (d.questions[0].answer = [2, 2]), /1〜2 の番号/],
   ['同じ id の問題', (d) => d.questions.push({ ...d.questions[0], no: 2 }), /同じものが2つ/],
