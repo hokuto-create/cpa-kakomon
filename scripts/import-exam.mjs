@@ -199,8 +199,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const old = readJson('law.json').questions;
     const questions = parsed.map(({ no, ...question }, index) => {
       const id = `law-${westernYear(year)}-${session}-${String(no).padStart(2, '0')}`;
-      const note = old.find((item) => item.id === id)?.note; // 手で書いた注意は、取り込み直しても残す
-      return { id, year, session, subject: 'law', no, ...question, answer: answers[index], ...(note && { note }) };
+      const { revised, note } = old.find((item) => item.id === id) ?? {}; // 手で書いた注意（改正・正解なしの理由など）は、取り込み直しても残す
+      return { id, year, session, subject: 'law', no, ...question, answer: answers[index], ...(revised && { revised }), ...(note && { note }) };
     });
     for (const question of questions) {
       const [from, to] = CORRECTIONS[question.id] ?? [];

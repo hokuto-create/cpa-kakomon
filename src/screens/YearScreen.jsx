@@ -67,11 +67,16 @@ function ExamCard({ subject, exam, questions, openAtFirst }) {
                 <li key={question.id}>
                   <Link
                     to={path('q', question.id, 'exam')}
-                    className={status}
-                    aria-label={`問題${question.no}　${MARK_NAMES[status]}`}
+                    className={question.revised ? `${status} revised` : status}
+                    aria-label={`問題${question.no}　${MARK_NAMES[status]}${question.revised ? '　改正あり' : ''}`}
                   >
                     {question.no}
                     <span>{MARKS[status]}</span>
+                    {question.revised && (
+                      <i className="tile-revised" aria-hidden="true">
+                        改
+                      </i>
+                    )}
                   </Link>
                 </li>
               );

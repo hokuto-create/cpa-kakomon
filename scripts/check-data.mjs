@@ -8,6 +8,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITOR_NAME } from '../src/config.js';
 import { examKey } from '../src/core/data.js';
+import { REVISED_BY, REVISED_KINDS } from '../src/core/grade.js';
 import { findSubject, subjectOf, SUBJECTS } from '../src/core/subjects.js';
 import { blockErrors, choiceErrors, isText, isTextList, statementErrors } from './check-material.mjs';
 
@@ -29,7 +30,7 @@ const LOCKED = 'data/locked.json';
 
 const BLOCKS = ['material', 'tail', 'after']; // 問題の中の資料：問題文のあと・肢のあと・選択肢のあと
 const KEYS = {
-  question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'head', ...BLOCKS, 'answer', 'note', 'case'],
+  question: ['id', 'year', 'session', 'subject', 'no', 'text', 'statements', 'choices', 'head', ...BLOCKS, 'answer', 'revised', 'note', 'case'],
   case: ['id', 'year', 'session', 'subject', 'from', 'to', 'text', 'material', 'case'],
   tag: ['id', 'field', 'topics'],
   topicList: ['subject', 'field', 'topics'],
@@ -131,6 +132,13 @@ export function checkData({ questions, cases = [], tags, topicLists, explanation
       for (const error of statementErrors(question.statements)) errors.push(`${where} statements（肢）：${error}`);
     }
     for (const error of choiceErrors(question)) errors.push(`${where}：${error}`);
+    // 改正で正解が成り立たなくなった問題（問題の画面の上に帯を出す）
+    if (question.revised !== undefined) {
+      const { by, now, ...rest } = question.revised ?? {};
+      const kinds = `by は ${Object.keys(REVISED_BY).join('・')}、now は ${REVISED_KINDS.join('・')} のどれか`;
+      if (!(by in REVISED_BY) || !REVISED_KINDS.includes(now) || Object.keys(rest).length > 0) errors.push(`${where}：revised（改正）の ${kinds}`);
+      if (Array.isArray(question.answer) && question.answer.length === 0) errors.push(`${where}：正解なしの問題に revised（改正）は付けない`);
+    }
     if (!Array.isArray(question.choices)) continue;
 
     const { answer } = question;

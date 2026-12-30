@@ -1,6 +1,6 @@
 import { canReadExplanation, canUseField } from '../core/access.js';
 import { EXPLANATION_NOTES } from '../core/cite.js';
-import { LETTERS, answerText, isCorrect, isVoid, statementMarks } from '../core/grade.js';
+import { LETTERS, answerText, isCorrect, isVoid, revisedWords, statementMarks } from '../core/grade.js';
 import { findSubject } from '../core/subjects.js';
 import { useApp } from '../state.jsx';
 import { Blocks, RichText } from './Blocks.jsx';
@@ -17,7 +17,26 @@ export function ResultBand({ question, choice }) {
       <div>
         <strong>{isVoid(question) ? '正解なし' : correct ? '正解' : '不正解'}</strong>
         <p>{isVoid(question) ? '全員正解の扱い' : `正解は ${answerText(question)}`}</p>
+        {question.revised && <p className="small">{`${question.revised.by}により、${revisedWords(question.revised).text}`}</p>}
         {question.note && <p className="small">{question.note}</p>}
+      </div>
+    </div>
+  );
+}
+
+// 改正で正解が成り立たなくなった問題：解く前に分かるように、問題の上に出す（ユーザーの指示（2026-12-30））
+export function RevisedBanner({ question }) {
+  if (!question.revised) return null;
+  const { title, text } = revisedWords(question.revised);
+  return (
+    <div className="revised" role="note">
+      <span className="revised-mark" aria-hidden="true">
+        !
+      </span>
+      <div>
+        <strong>{title}</strong>
+        <p>{text}</p>
+        <p className="small">この画面の正解と○×は、試験当時のものです。</p>
       </div>
     </div>
   );

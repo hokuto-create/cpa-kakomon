@@ -9,6 +9,27 @@ export const isVoid = (question) => question.answer.length === 0;
 
 export const isCorrect = (question, choice) => isVoid(question) || question.answer.includes(choice);
 
+// 改正で、公表の正解が成り立たなくなった問題（revised）。正解と○×は試験当時のまま。
+//   by：何が改正されたか（法改正・基準の改正）
+//   now：いまの法令・基準で、正解がどうなるか
+//     変わる     正解が別の番号になる
+//     なし       当てはまる選択肢がない
+//     1つでない  当てはまる選択肢が2つ以上あって、正解が1つに決まらない
+// 何がどう変わったかは、解説（非公開のデータ）に書く
+export const REVISED_BY = { 法改正: 'いまの法令', 基準の改正: 'いまの基準' };
+const REVISED_NOW = {
+  変わる: ['正解が変わりました', '正解が別の番号になります'],
+  なし: ['正解がなくなりました', '当てはまる選択肢がありません'],
+  '1つでない': ['正解がなくなりました', '正解が1つに決まりません'],
+};
+export const REVISED_KINDS = Object.keys(REVISED_NOW);
+
+// 見出し「法改正で、正解がなくなりました」と、文「いまの法令では、当てはまる選択肢がありません。」
+export function revisedWords({ by, now }) {
+  const [title, text] = REVISED_NOW[now];
+  return { title: `${by}で、${title}`, text: `${REVISED_BY[by]}では、${text}。` };
+}
+
 // 選択肢の並べ方：
 //   'columns' いくつかの欄に分かれていて、欄の見出し（head）がある
 //   'items'   いくつかに分かれているが、「ア　120円」のように記号が付いていて、見出しはない

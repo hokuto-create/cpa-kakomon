@@ -24,6 +24,9 @@
   --ng-d: #8e1f17;
   --ng-l: #f8e7e3;
   --ng-b: #e2b5ae;
+  --rev: #c2410c; /* 改正の印（正解・不正解の色と分ける） */
+  --rev-d: #7c2d12;
+  --rev-l: #fff1e6;
   --bar: #3d5188;
   --track: #e3e6ee;
   --rule: #7b8194; /* 表の罫線 */
@@ -507,6 +510,40 @@ section + section > .group {
 }
 .tiles .wrong span {
   color: var(--ng);
+}
+/* 改正で正解が成り立たなくなった問題（右上に「改」） */
+.tiles a.revised {
+  position: relative;
+}
+.tag-revised {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rev);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 17px;
+  vertical-align: 2px;
+}
+.tiles .tile-revised {
+  position: absolute;
+  top: -6px; /* 開け閉めの枠（上の余白 6px）で切れないように */
+  right: -6px;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--rev);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 /* ---- 分野別 ---- */
@@ -1027,6 +1064,46 @@ html:has(.sheet[open]) {
   margin-top: 4px;
   color: inherit;
 }
+/* 改正の帯：解く前に分かるように、問題の上に（正解・不正解の色と分けて、橙にする） */
+.revised {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0 4px;
+  padding: 12px 14px;
+  border: 2px solid var(--rev);
+  border-radius: 14px;
+  color: var(--rev-d);
+  background: var(--rev-l);
+}
+.revised-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--rev);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.revised strong {
+  display: block;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.revised p {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.revised .small {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: inherit;
+}
 .source {
   margin: 4px 2px 0;
   font-size: 13px;
@@ -1167,4 +1244,7 @@ html:has(.sheet[open]) {
   ::after {
     transition: none !important;
   }
+}
+.nowrap {
+  white-space: nowrap;
 }
