@@ -259,12 +259,15 @@ test('苦手分析：正答率の低い順、正解なしは数えない、ま�
   ]);
 });
 
-test('無料と有料：無料は企業法の設立と監査論の監査総論だけ、有料は全部', () => {
+test('無料と有料：無料は企業法の設立・監査論の監査総論・財務会計論の財務会計の基礎概念だけ、有料は全部', () => {
   assert.deepEqual(law.fields.filter((field) => canUseField(law, field, false)), ['設立']);
   assert.deepEqual(law.fields.filter((field) => canUseField(law, field, true)), law.fields);
   const audit = findSubject('audit');
   assert.deepEqual(audit.fields.filter((field) => canUseField(audit, field, false)), ['監査総論']);
   assert.deepEqual(audit.fields.filter((field) => canUseField(audit, field, true)), audit.fields);
+  const fin = findSubject('fin');
+  assert.deepEqual(fin.fields.filter((field) => canUseField(fin, field, false)), ['財務会計の基礎概念']);
+  assert.deepEqual(fin.fields.filter((field) => canUseField(fin, field, true)), fin.fields);
   assert.deepEqual([canReadExplanation(false), canReadExplanation(true)], [false, true]);
   assert.deepEqual([canSeeAnalysis(false), canSeeAnalysis(true)], [false, true]);
 });
