@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { APP_NAME } from '../config.js';
 import { SUBJECTS } from '../core/subjects.js';
 import { goBack, useRoute } from '../router.js';
@@ -32,7 +33,13 @@ export function TabLayout({ tab, subject, children }) {
         </div>
       </header>
       <main className="wrap main">{children}</main>
-      <nav className="tabs" aria-label="画面の切り替え">
+      {/* 金の線（.ind）が、選んだ画面へヌルッと滑る */}
+      <nav
+        className="tabs"
+        aria-label="画面の切り替え"
+        style={{ '--at': TABS.findIndex(({ id }) => id === tab) }}
+      >
+        <span className="ind" aria-hidden="true" />
         {TABS.map(({ id, name, icon: Icon }) => (
           <Link key={id} to={`/${id}`} aria-current={id === tab ? 'page' : undefined}>
             <Icon />
@@ -44,17 +51,29 @@ export function TabLayout({ tab, subject, children }) {
   );
 }
 
+// 科目の切り替え。金の下地（.ind）が、選んだ科目へヌルッと滑る（web確認問題と同じ）。
+// 滑らせるのは押したときだけ（開いたときに、覚えていた科目へ移るところは動かさない）
 function SubjectSwitch({ current }) {
   const { chooseSubject } = useApp();
+  const [moved, setMoved] = useState(false);
   return (
-    <div className="subjects" role="group" aria-label="科目の切り替え">
+    <div
+      className={moved ? 'subjects moved' : 'subjects'}
+      role="group"
+      aria-label="科目の切り替え"
+      style={{ '--at': SUBJECTS.indexOf(current) }}
+    >
+      <span className="ind" aria-hidden="true" />
       {SUBJECTS.map((subject) => (
         <button
           key={subject.id}
           type="button"
           aria-label={subject.name}
           aria-pressed={subject === current}
-          onClick={() => chooseSubject(subject.id)}
+          onClick={() => {
+            setMoved(true);
+            chooseSubject(subject.id);
+          }}
         >
           {subject.short}
         </button>
