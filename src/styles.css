@@ -184,6 +184,22 @@ button {
 .subjects.moved .ind {
   transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
+/* 切り替えた科目のタイトルは、切り替えた向き（右の科目なら右）からふわっと出る。
+   14px＝画面の端の余白より小さく（横にはみ出さない） */
+.title-in {
+  display: inline-block;
+  animation: title-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--sw-dx, 0));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .pill {
   display: flex;
   align-items: center;
@@ -1274,6 +1290,9 @@ html:has(.sheet[open]) {
   *,
   ::after {
     transition: none !important;
+  }
+  .title-in {
+    animation: none;
   }
 }
 .nowrap {
