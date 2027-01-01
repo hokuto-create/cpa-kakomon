@@ -185,6 +185,7 @@
 ## 公開
 - main に入ると `.github/workflows/site.yml` が点検・テスト・ビルドをして、https://hokuto-create.github.io/cpa-kakomon/ に公開する。ほかのブランチでは点検だけ
 - GitHub の Settings → Pages → Source は「GitHub Actions」にしてある（2026-12-25 にユーザーが設定）
+- 更新の確かめ（ユーザーの依頼（2027-01-01）。ホーム画面のアプリが古いページのままになるため）：`vite.config.js` の `appVersion` が、ビルドのたびに中身のハッシュを版として `index.html` の `<meta name="app-version">` と `version.json` に入れる。ページ（`src/update.js`）は、開いたとき・アプリに戻ったときに `version.json` と比べ、違えば `?v=新しい版` を付けて同じ画面（`#/…`）で開き直す。開き直しても古いままなら、同じ版へはくり返さない。中身が同じなら版も同じ（作り直しても開き直さない）。開発中（`npm run dev`）とアプリ版では何もしない
 
 ## Git
 - 変更したら、作業ブランチにコミット・push し、PR を作って main にマージ（＝公開）まで行う。毎回の確認は不要（ユーザーの指示（2026-12-25））
