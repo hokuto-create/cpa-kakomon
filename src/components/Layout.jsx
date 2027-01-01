@@ -15,6 +15,7 @@ const TABS = [
 // 3つのタブの画面（年度別・分野別・記録）
 export function TabLayout({ tab, subject, children }) {
   const { name } = TABS.find(({ id }) => id === tab);
+  const [dir, setDir] = useState(0); // 最後に科目を押して切り替えた向き（右の科目なら 1、左なら -1）。押すまでは 0
   return (
     <div className="screen">
       <header className="cover">
@@ -26,10 +27,17 @@ export function TabLayout({ tab, subject, children }) {
             </Link>
           </div>
           <h1>
-            {subject.name}
+            {/* 科目を押して切り替えたときだけ、切り替えた向きからふわっと出る（web確認問題と同じ） */}
+            <span
+              key={subject.id}
+              className={dir ? 'title-in' : undefined}
+              style={dir ? { '--sw-dx': `${dir * 14}px` } : undefined}
+            >
+              {subject.name}
+            </span>
             <span className="sr-only">　{name}</span>
           </h1>
-          <SubjectSwitch current={subject} />
+          <SubjectSwitch current={subject} onMove={setDir} />
         </div>
       </header>
       <main className="wrap main">{children}</main>
@@ -53,7 +61,7 @@ export function TabLayout({ tab, subject, children }) {
 
 // 科目の切り替え。金の下地（.ind）が、選んだ科目へヌルッと滑る（web確認問題と同じ）。
 // 滑らせるのは押したときだけ（開いたときに、覚えていた科目へ移るところは動かさない）
-function SubjectSwitch({ current }) {
+function SubjectSwitch({ current, onMove }) {
   const { chooseSubject } = useApp();
   const [moved, setMoved] = useState(false);
   return (
@@ -71,7 +79,9 @@ function SubjectSwitch({ current }) {
           aria-label={subject.name}
           aria-pressed={subject === current}
           onClick={() => {
+            if (subject === current) return;
             setMoved(true);
+            onMove(Math.sign(SUBJECTS.indexOf(subject) - SUBJECTS.indexOf(current)));
             chooseSubject(subject.id);
           }}
         >
