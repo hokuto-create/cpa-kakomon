@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { createRecordStore } from './core/records.js';
 import { latestOf } from './core/stats.js';
-import { SUBJECTS, findSubject } from './core/subjects.js';
+import { DEFAULT_SUBJECT, findSubject } from './core/subjects.js';
 import { loadSubject, makeDataset } from './dataset.js';
 import { loadPaid, savePaid } from './platform/purchase.js';
 import { readText, writeText } from './platform/storage.js';
@@ -15,7 +15,7 @@ const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
 export function AppProvider({ children }) {
-  const [subjectId, setSubjectId] = useState(SUBJECTS[0].id);
+  const [subjectId, setSubjectId] = useState(DEFAULT_SUBJECT);
   const [loaded, setLoaded] = useState({}); // 読み込んだ科目の問題（科目の id ごと）
   const [failedId, setFailedId] = useState(null); // 読み込めなかった科目
   const [extra, setExtra] = useState(null); // 合言葉で開いたデータ
@@ -43,7 +43,7 @@ export function AppProvider({ children }) {
   // 科目を選ぶ。次に開いたときも、その科目から始める
   const chooseSubject = useCallback((id) => {
     setSubjectId(id);
-    writeText(SUBJECT_KEY, id).catch(() => {}); // 覚えられない端末では、毎回最初の科目から
+    writeText(SUBJECT_KEY, id).catch(() => {}); // 覚えられない端末では、毎回 DEFAULT_SUBJECT から
   }, []);
 
   const loadQuestions = useCallback((id) => {
